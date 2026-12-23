@@ -8,7 +8,7 @@ on:
       runner:
         type: choice
         description: macOS build host
-        default: macos-26-intel
+        default: macos-26
         options:
           - macos-26-intel
           - macos-26
@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

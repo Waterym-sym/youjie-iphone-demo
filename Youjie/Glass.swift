@@ -19,7 +19,10 @@ struct GlassSurface: ViewModifier {
             content.background(prominent ? Color.vermilion : wash, in: Capsule())
                 .overlay(Capsule().stroke(.primary.opacity(0.2), lineWidth: 1))
         } else if #available(iOS 26, *) {
-            content.glassEffect(.regular.tint(prominent ? Color.vermilion : wash.opacity(0.55)).interactive(), in: Capsule())
+            content.glassEffect(.regular.tint(prominent ? Color.vermilion.opacity(0.91) : wash.opacity(0.46)).interactive(), in: Capsule())
+                .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.78), .white.opacity(0.08), .white.opacity(0.40)],startPoint:.top,endPoint:.bottom),lineWidth:1.2).allowsHitTesting(false))
+                .background(Capsule().fill(prominent ? Color.vermilion.opacity(0.32) : Color.clear))
+                .shadow(color: .black.opacity(0.075),radius:5,y:3)
         } else {
             content.background(prominent ? Color.vermilion.opacity(0.94) : wash.opacity(0.28), in: Capsule())
                 .background(.ultraThinMaterial, in: Capsule())
@@ -52,7 +55,7 @@ extension View {
         self.buttonStyle(ActionGlass(primary:primary))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 5, leading: 1, bottom: 5, trailing: 1))
+            .listRowInsets(EdgeInsets(top: 8, leading: 2, bottom: 8, trailing: 2))
     }
     func paperBackground() -> some View {
         self.scrollContentBackground(.hidden).background(Paper())

@@ -6,7 +6,19 @@ struct YoujieApp: App {
     var body: some Scene { WindowGroup { Workspace() } }
 }
 
+enum Shortcut: Hashable {
+    case job(Int), availability, settlement
+}
+
 struct Workspace: View {
+    @State private var paths = Array(repeating: NavigationPath(), count: 5)
+    @ViewBuilder private func destination(_ item: Shortcut) -> some View {
+        switch item {
+        case .job(let i): openJob(i)
+        case .availability: Schedule(days:$days,actor:actor,jobs:jobs)
+        case .settlement: amounts
+        }
+    }
     @State private var jobs = Job.examples()
     @State private var actor: Actor = .fde
     @State private var loggedIn = true
@@ -45,6 +57,7 @@ struct Workspace: View {
     @ViewBuilder var accountList: some View {
         List(Actor.allCases) { a in
             Button(a.rawValue) {
+                paths = Array(repeating: NavigationPath(), count: 5)
                 actor = a
                 selected = 0
                 accounts = false
@@ -68,13 +81,14 @@ struct Workspace: View {
         }
     }
     @ViewBuilder var home: some View {
+        let featured = (actor.client || actor.contractor) ? permitted.first(where: { jobs[$0].stage.progress > 0 && jobs[$0].stage.progress < 5 }) : nil
         let todos = permitted.filter { jobs[$0].owner == actor || (actor == .member && jobs[$0].stage == .receipt) }
         Section {
             if actor.client || actor.contractor {
-                if let i = permitted.first(where: { jobs[$0].stage.progress > 0 && jobs[$0].stage.progress < 5 }) {
+                if let i = featured {
                     VStack(spacing: 16) {
                         DutySlip(job: jobs[i], actor: actor)
-                        NavigationLink { openJob(i) } label: {
+                        Button { paths[0].append(Shortcut.job(i)) } label: {
                             Label(jobs[i].canAct(actor) ? jobs[i].task : "查看履约详情", systemImage: jobs[i].stage.upload && actor.contractor ? "seal" : "doc.text.magnifyingglass")
                         }.buttonStyle(ActionGlass(primary:true))
                     }.padding(.vertical, 6)
@@ -89,19 +103,20 @@ struct Workspace: View {
         } header: { Text("有解 · " + actor.rawValue) }
         if actor.contractor {
             HStack(spacing:12) {
-                NavigationLink { Schedule(days: $days,actor:actor,jobs:jobs) } label: { Label("档期日历", systemImage:"calendar") }
-                NavigationLink { amounts } label: { Label("结算日历", systemImage:"creditcard") }
+                Button { paths[0].append(Shortcut.availability) } label: { Label("档期日历", systemImage:"calendar") }
+                Button { paths[0].append(Shortcut.settlement) } label: { Label("结算日历", systemImage:"creditcard") }
             }.actionGlass()
         }
         if actor == .admin { Button("提交新需求") { creating = true }.actionGlass(true) }
-        Section("待我处理") {
-            if todos.isEmpty { Text("暂无待办") }
-            ForEach(todos, id: \.self) { i in link(i, todo: true) }
+        let remaining = todos.filter { $0 != featured }
+        Section(featured != nil && remaining.count < todos.count ? "其他待办" : "待我处理") {
+            if remaining.isEmpty { Text("暂无其他待办") }
+            ForEach(remaining, id: \.self) { i in link(i, todo: true) }
         }
         if actor.financeAccess && !actor.contractor { finance }
     }
     var finance: some View {
-        NavigationLink { amounts } label: { Label(actor.contractor ? "结算日历" : actor.moneyTitle, systemImage:"creditcard") }.actionGlass()
+        Button { paths[selected].append(Shortcut.settlement) } label: { Label(actor.contractor ? "结算日历" : actor.moneyTitle, systemImage:"creditcard") }.actionGlass()
     }
     var amounts: some View {
             List {
@@ -174,6 +189,7 @@ struct Workspace: View {
             }
             Section("仅本次运行有效") {
                 Button("重置演示", role: .destructive) {
+                    paths = Array(repeating: NavigationPath(), count: 5)
                     jobs = Job.examples()
                     days = [:]
                     stars = []
@@ -188,7 +204,7 @@ struct Workspace: View {
             if loggedIn {
                 TabView(selection: $selected) {
                     ForEach(0..<5,id: \.self) { tab in
-                        NavigationStack {
+                        NavigationStack(path:$paths[tab]) {
                             List {
                                 if tab == 1 || tab == 2 {
                                     TextField("搜索项目或机会", text: $query).textFieldStyle(.roundedBorder)
@@ -197,6 +213,7 @@ struct Workspace: View {
                             }
                                 .paperBackground()
                                 .navigationDestination(isPresented: Binding(get:{tab == 0 && previewProject},set:{if tab == 0 {previewProject = $0}})) { openJob(0) }
+                                .navigationDestination(for: Shortcut.self) { destination($0) }
                                 .navigationTitle(labels[tab])
                                 .toolbar {
                                     ToolbarItem(placement: .navigationBarTrailing) {
