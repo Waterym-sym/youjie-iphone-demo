@@ -21,7 +21,7 @@ struct Workspace: View {
     }
     @State private var jobs = Job.examples()
     @State private var actor: Actor = .fde
-    @State private var loggedIn = true
+    @State private var loggedIn = false
     @State private var accounts = false
     @State private var selected = 0
     @State private var days: [Actor:Set<Date>] = [:]
@@ -29,6 +29,10 @@ struct Workspace: View {
     init() {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
+        // Only explicit preview launches can skip the demo login.
+        if ["-today","-project","-dispatch","-enterprise"].contains(where: { args.contains($0) }) {
+            _loggedIn = State(initialValue: true)
+        }
         if args.contains("-dispatch") { _actor = State(initialValue: .pm) }
         if args.contains("-enterprise") { _actor = State(initialValue: .admin) }
         _previewProject = State(initialValue: args.contains("-project"))
@@ -185,7 +189,13 @@ struct Workspace: View {
             Section("模拟账号") {
                 Button(actor.rawValue) { accounts = true }.actionGlass()
                 if actor.financeAccess { finance }
-                Button("退出登录") { loggedIn = false }.actionGlass()
+                Button("退出登录") {
+                    name = ""
+                    goal = ""
+                    previewProject = false
+                    paths = Array(repeating: NavigationPath(), count: 5)
+                    loggedIn = false
+                }.actionGlass()
             }
             Section("仅本次运行有效") {
                 Button("重置演示", role: .destructive) {
@@ -229,7 +239,7 @@ struct Workspace: View {
                     .tint(Color.inkAccent)
                     .preferredColorScheme(actor.contractor || actor.client ? nil : .dark)
             } else {
-                NavigationStack { accountList }
+                LoginView { accounts = true }
             }
         }
         .sheet(isPresented: $accounts) { NavigationStack { accountList } }

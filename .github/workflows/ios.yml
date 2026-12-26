@@ -60,7 +60,7 @@ jobs:
           xcodebuild -quiet -project Youjie.xcodeproj -target Youjie -configuration Debug -sdk iphonesimulator ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/sim" build
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/sim/Youjie.app"
-          for page in today project dispatch enterprise; do
+          for page in login today project dispatch enterprise; do
             xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo "-$page" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
             sleep 4
             xcrun simctl io "$device" screenshot "$page.png"
