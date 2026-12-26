@@ -49,6 +49,8 @@ jobs:
           if-no-files-found: error
       - name: Verify business transitions
         run: |
+          swiftc Youjie/FDEModel.swift Tests/FDEFlow.swift -o "$RUNNER_TEMP/FDEFlow"
+          "$RUNNER_TEMP/FDEFlow"
           swiftc Youjie/Business.swift Tests/Flow.swift -o "$RUNNER_TEMP/Flow"
           "$RUNNER_TEMP/Flow"
       - name: Launch on iPhone Simulator
@@ -60,7 +62,7 @@ jobs:
           xcodebuild -quiet -project Youjie.xcodeproj -target Youjie -configuration Debug -sdk iphonesimulator ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/sim" build
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/sim/Youjie.app"
-          for page in login today project dispatch enterprise; do
+          for page in login today project offer messages profile delivery submitted; do
             xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo "-$page" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
             sleep 4
             xcrun simctl io "$device" screenshot "$page.png"
