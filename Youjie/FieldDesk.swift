@@ -2,10 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension Color {
-    static let deskBlue = Color.fde(0x204fb8,night:0x96baff)
-    static let deskRed = Color.fde(0xc44728,night:0xff9c80)
-    static let deskPaper = Color.fde(0xfffefa,night:0x151618)
-    static let deskWash = Color.fde(0xf1f2ef,night:0x26282b)
+    static let deskBlue = AppRole.fde.ink
+    static let deskRed = Color.fde(0x944523,night:0xffbf95)
+    static let deskPaper = AppRole.fde.canvas
+    static let deskWash = Color.fde(0xeff2f4,night:0x303937)
 }
 final class DeskSession: ObservableObject {
     @Published var book = FieldBook() {
@@ -120,7 +120,7 @@ struct FieldEntry: View {
 struct FieldTabs: View {
     @ObservedObject var session: DeskSession
     let logout: () -> Void
-    let icons = ["calendar","paperplane","folder","bubble.left","person"]
+    let icons = AppRole.fde.tabIcons
     var body: some View {
         Group {
             if let i = session.scoped {
@@ -141,8 +141,7 @@ struct FieldTabs: View {
                                 .navigationDestination(for:DeskRoute.self) { screen($0) }
                         }
                         .tabItem { Label(DeskPage.roots[t].rawValue,systemImage:icons[t]) }
-                        .badge(t == 3 ? session.book.unread : 0)
-                        .tag(t)
+                        .badge(t == 3 ? session.book.unread : 0).tag(t)
                     }
                 }
             }
@@ -159,51 +158,10 @@ struct FieldTabs: View {
     func screen(_ route:DeskRoute) -> some View { DeskScreen(s:session,r:route,logout:logout) }
 }
 
-// A line drawing of the site. The geometry adapts to the available width.
-struct SiteElevation: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let k = size.width / 350
-            ctx.scaleBy(x:k,y:k)
-            func line(_ points:[CGPoint],_ width:CGFloat = 0.7,_ fill:Color? = nil) {
-                var path = Path()
-                path.addLines(points)
-                if let c = fill { path.closeSubpath(); ctx.fill(path,with:.color(c)) }
-                ctx.stroke(path,with:.color(.deskBlue),lineWidth:width)
-            }
-            func pt(_ x:CGFloat,_ y:CGFloat) -> CGPoint { CGPoint(x:x,y:y) }
-            func block(_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ h:CGFloat,_ d:CGFloat) {
-                let rise = d * 0.45
-                line([pt(x,y),pt(x+d,y-rise),pt(x+d+w,y-rise),pt(x+w,y)],0.8,.deskPaper)
-                line([pt(x+w,y),pt(x+w+d,y-rise),pt(x+w+d,y+h-rise),pt(x+w,y+h)],0.8,.deskBlue.opacity(0.15))
-                line([pt(x,y),pt(x+w,y),pt(x+w,y+h),pt(x,y+h)],1,.deskPaper)
-                for i in stride(from:CGFloat(6),to:w-3,by:5) {
-                    line([pt(x+i,y+4),pt(x+i,y+h-4)],0.45)
-                }
-                for j in stride(from:CGFloat(9),to:h-3,by:9) {
-                    line([pt(x+w,y+j),pt(x+w+d,y+j-rise)],0.6)
-                    line([pt(x,y+j),pt(x+w,y+j)],0.7)
-                }
-            }
-            ctx.fill(Path(ellipseIn:CGRect(x:256,y:8,width:30,height:30)),with:.color(.deskRed))
-            for j in 0..<5 { let y = CGFloat(68+j*4); line([pt(0,y),pt(350,y)],0.35) }
-            block(188,25,38,45,21)
-            block(250,46,66,25,22)
-            block(72,48,64,25,16)
-            block(140,37,34,41,18)
-            block(178,55,83,26,22)
-            block(31,64,58,16,12)
-            for x:CGFloat in [13,22,98,113,122,282,292,335] {
-                line([pt(x,81),pt(x,55)],0.9)
-                line([pt(x-3,73),pt(x,53),pt(x+3,73)],0.7,.deskBlue)
-            }
-        }.aspectRatio(350/88,contentMode:.fit).accessibilityHidden(true)
-    }
-}
 struct DeskActionStyle: ButtonStyle {
     func makeBody(configuration:Configuration) -> some View {
         configuration.label.font(.headline).frame(maxWidth:.infinity,minHeight:50)
-            .foregroundStyle(.white).background(Color.fde(0x204fb8),in:RoundedRectangle(cornerRadius:14))
+            .foregroundStyle(.white).background(Color.pine,in:RoundedRectangle(cornerRadius:17))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -218,6 +176,7 @@ struct DeskScreen: View {
     @State var query = ""
     @State var flag = false
     @State var pick = 0
+    @State var showWeek = false
     @State var day = 23
     @State var reason = 0
     @State var roleIndex = 0
@@ -225,7 +184,6 @@ struct DeskScreen: View {
     @State var confirm = false
     @State var importing = false
     @State var initialized = false
-    @State var selectedDay = Date()
     var m: FieldBook { s.book }
     var i: Int { r.page == .project ? m.selected : r.index }
     var p: FieldStage { m.stages[i] }
@@ -235,14 +193,20 @@ struct DeskScreen: View {
     var main: Bool { DeskPage.roots.contains(r.page) }
     var body: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:r.page == .today && main ? 0 : 18) {
-                if main { head }
-                content
+            VStack(alignment:.leading,spacing:12) {
+                if main {
+                    head
+                    content
+                } else {
+                    VStack(alignment:.leading,spacing:15) { content }
+                        .paper(16,23)
+                }
             }
-            .frame(maxWidth:550,alignment:.leading).padding(.horizontal,18).padding(.top,10).padding(.bottom,40)
+            .foregroundStyle(Color.pageInk)
+            .frame(maxWidth:550,alignment:.leading).padding(.horizontal,18).padding(.top,8).padding(.bottom,42)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.yjBackground.ignoresSafeArea())
+        .background(Color.deskPaper.ignoresSafeArea())
         .navigationTitle(main ? "" : r.page.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(main ? .hidden : .visible,for:.navigationBar)
@@ -293,17 +257,24 @@ struct DeskScreen: View {
         case .me,.profile,.edit,.proof,.calendar,.money,.bill,.settings,.team,.access,.dispute: accountPages
         }
     }
-    var head: some View {
-        VStack(alignment:.leading,spacing:2) {
-            AppHeader(title:r.page.rawValue,unread:m.unread) { s.home(3) }
-            if r.page != .today {
-                HStack(spacing:4) {
-                    if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
-                    if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
-                    if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
-                    Spacer()
-                }
+    @ViewBuilder var head: some View {
+        WorkspaceBar(role:.fde,count:m.unread,logout:logout) { s.home(3) }
+        if r.page != .today {
+            HStack {
+                PageHeading(name:r.page.rawValue,note:subtitle)
+                Spacer()
+                if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
+                if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
+                if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
             }
+        }
+    }
+    var subtitle:String {
+        switch r.page {
+        case .project: return "现场执行、实施记录、正式成果。"
+        case .offer: return "定向邀请、合作安排与响应记录。"
+        case .msg: return "业务协作与重要提醒，一处查看。"
+        default: return "账号、业务身份与服务设置。"
         }
     }
     func tool(_ icon:String,_ text:String,_ action:@escaping ()->Void) -> some View {
@@ -317,10 +288,10 @@ struct DeskScreen: View {
         Text(text).font(.title2.bold()).accessibilityAddTraits(.isHeader)
     }
     func small(_ text:String) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(.secondary).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
+        Text(text).font(.footnote).foregroundStyle(Color.pageMuted).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
     }
     func tag(_ text:String,_ red:Bool = false) -> some View {
-        Text(text).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(red ? Color.deskRed : Color.deskBlue)
+        StatusStamp(role:.fde,text:text,warn:red)
     }
     func group(_ name:String,_ link:String = "",_ action:@escaping ()->Void = {}) -> some View {
         HStack {
@@ -334,22 +305,10 @@ struct DeskScreen: View {
             Text(label).foregroundStyle(.secondary)
             Spacer()
             Text(text).multilineTextAlignment(.trailing).monospacedDigit()
-        }.font(.subheadline).frame(minHeight:27)
+        }.font(.footnote).frame(minHeight:30)
     }
     func row(_ name:String,_ sub:String = "",_ icon:String = "",_ side:String = "",_ action:@escaping ()->Void) -> some View {
-        Button(action:action) {
-            HStack(spacing:14) {
-                if !icon.isEmpty { Image(systemName:icon).font(.body).frame(width:23).foregroundStyle(Color.deskBlue) }
-                VStack(alignment:.leading,spacing:5) {
-                    Text(name).font(.body.weight(.medium))
-                    if !sub.isEmpty { small(sub) }
-                }
-                Spacer(minLength:0)
-                if !side.isEmpty { tag(side) }
-                Image(systemName:"chevron.right").font(.caption.weight(.medium)).foregroundStyle(.tertiary)
-            }.multilineTextAlignment(.leading).frame(minHeight:44).padding(.vertical,9).contentShape(Rectangle())
-                .overlay(alignment:.bottom) { Rectangle().fill(Color(uiColor:.separator)).frame(height:0.5) }
-        }.buttonStyle(.plain)
+        WorkspaceRow(role:.fde,title:name,detail:sub,icon:icon,status:side,action:action)
     }
     func primary(_ text:String,_ action:@escaping ()->Void) -> some View {
         Button(text,action:action).buttonStyle(DeskActionStyle())
@@ -361,13 +320,11 @@ struct DeskScreen: View {
         VStack(alignment:.leading,spacing:10) {
             Text(label).font(.subheadline.weight(.medium))
             TextField(hint,text:value,axis:.vertical).lineLimit(lines...10).padding(14)
-                .background(Color.deskWash,in:RoundedRectangle(cornerRadius:11))
+                .background(Color.deskWash,in:RoundedRectangle(cornerRadius:15))
         }
     }
     func choose(_ names:[String],_ binding:Binding<Int>) -> some View {
-        Picker("筛选",selection:binding) {
-            ForEach(names.indices,id:\.self) { n in Text(names[n]).tag(n) }
-        }.pickerStyle(.segmented)
+        FilterBar(names:names,selection:binding)
     }
     func tick(_ text:String,_ binding:Binding<Bool>) -> some View {
         Button { binding.wrappedValue.toggle() } label: {

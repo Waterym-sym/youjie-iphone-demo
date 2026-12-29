@@ -9,8 +9,9 @@ struct RoleShell: View {
     @State private var query = ""
     @State private var filter = 0
     @State private var reset = false
-    @State private var onlyUnread = false
-    @State private var selectedDay = Date()
+    @State private var messageFilter = 0
+    @State private var messageSearch = ""
+    @State private var demandSearch = ""
 
     private var role: AppRole { session.role }
     private var staff: Bool { role == .internalTeam }
@@ -25,7 +26,7 @@ struct RoleShell: View {
             ForEach(role.tabs.indices,id:\.self) { slot in
                 NavigationStack(path:$paths[slot]) {
                     ScrollView {
-                        VStack(alignment:.leading,spacing:slot == 0 ? 0 : 19) {
+                        VStack(alignment:.leading,spacing:10) {
                             header(slot)
                             switch slot {
                             case 0: overview(slot)
@@ -36,9 +37,9 @@ struct RoleShell: View {
                             }
                         }
                         .frame(maxWidth:550,alignment:.leading)
-                        .padding(.horizontal,18).padding(.bottom,40)
+                        .foregroundStyle(Color.pageInk).padding(.top,8).padding(.horizontal,18).padding(.bottom,40)
                     }
-                    .background(Color.yjBackground.ignoresSafeArea())
+                    .background(role.canvas.ignoresSafeArea())
                     .navigationBarHidden(true)
                     .navigationDestination(for:Int.self) { index in
                         PhaseRoom(store:store,role:role,index:index,logout:logout)
@@ -49,7 +50,7 @@ struct RoleShell: View {
                 .tag(slot)
             }
         }
-        .tint(Color.yjBlue)
+        .tint(role.ink)
         .alert(store.alert,isPresented:Binding(get:{ !store.alert.isEmpty },set:{ if !$0 { store.alert = "" } })) {
             Button("知道了") {}
         }
@@ -65,199 +66,178 @@ struct RoleShell: View {
         #endif
     }
 
-    func header(_ slot:Int) -> some View {
-        AppHeader(title:role.tabs[slot],unread:unread) { tab = 3 }
-    }
-
-    // Short todo titles in the mockup's voice: verb + phase, e.g.
-    // 审核报表验证 v3 / 验收报表验证企业版. Project and status move
-    // to the subtitle.
-    private func todoTitle(_ phase:WorkspacePhase) -> String {
-        if phase.completed {
-            return staff ? phase.title + "企业版转交" : phase.title + "验收"
-        }
-        switch phase.actions.first {
-        case .approve: return "审核" + phase.title + (phase.records.isEmpty ? "" : " v\(phase.records.count)")
-        case .approveTask: return "复核" + phase.title + "任务"
-        case .publish: return "转交" + phase.title + "企业版"
-        case .republish: return "重新转交" + phase.title + "企业版"
-        case .relay: return "转达" + phase.title + "修改"
-        case .reject: return "退回" + phase.title
-        case .accept: return "验收" + phase.title + "企业版"
-        case .change: return "提出" + phase.title + "修改"
-        case .agree: return "确认" + phase.project + "合作安排"
-        case .repeatTest: return "退回" + phase.title + "复测"
-        case nil: return phase.project + phase.title
+    @ViewBuilder func header(_ slot:Int) -> some View {
+        WorkspaceBar(role:role,count:unread,logout:logout) { jump(3) }
+        if slot != 0 {
+            PageHeading(name:role.tabs[slot],note:subtitles[slot])
         }
     }
-
-    private func todoTag(_ phase:WorkspacePhase) -> (String,YJTagTone) {
-        if phase.mine {
-            switch phase.actions.first {
-            case .approve: return ("审核成果",.purple)
-            case .accept: return ("待验收",.orange)
-            case .agree: return ("待确认",.purple)
-            default: return (staff ? "待我办理" : "待我处理",.orange)
-            }
-        }
-        return (phase.status.contains("企业") ? "等企业确认" : "等他人",.gray)
+    var subtitles:[String] {
+        ["",staff ? "跟进业务需求与合作安排。" : "查看需求与合作进展。",
+         staff ? "统筹交付、复核与验收。" : "关注计划、成果与验收。",
+         "业务协作与重要提醒，一处查看。","账号、业务身份与服务设置。"]
     }
-
-    private struct PhaseTodo: Identifiable {
-        let phase: WorkspacePhase
-        var id: Int { phase.id }
-        var isDone: Bool { phase.completed }
+    func jump(_ slot:Int) {
+        paths[slot] = []
+        filter = 0
+        query = ""
+        tab = slot
     }
-
-    private var homeStats: [(label:String,value:String,hot:Bool)] {
-        if staff {
-            let projects = Set(phases.filter { !$0.completed && !$0.locked }.map(\.project)).count
-            return [("待我办理","\(todo.count)",true),
-                    ("等他人处理","\(waiting.count)",false),
-                    ("已超期","0",false),
-                    ("进行中项目","\(projects)",false)]
-        }
-        let accept = phases.filter { $0.actions.contains(.accept) }.count
-        let agree = phases.filter { $0.actions.contains(.agree) }.count
-        return [("待我验收","\(accept)",true),
-                ("待我确认","\(agree)",false),
-                ("交付中","\(waiting.count)",false),
-                ("已验收","\(phases.filter(\.completed).count)",false)]
+    var live:Int {
+        starts.filter { first($0).completed == false && store.book.stages[$0].state.contracted && store.book.stages[$0].state != .wait && store.book.stages[$0].state != .fund }.count
     }
-
+    var starts:[Int] { [0,3] }
+    func parts(_ start:Int) -> [WorkspacePhase] {
+        phases.filter { $0.project == phases[start].project }
+    }
+    func first(_ start:Int) -> WorkspacePhase {
+        let values = parts(start)
+        return values.first(where:{ !$0.completed }) ?? values.last ?? phases[start]
+    }
+    func stamp(_ label:String) -> some View {
+        Text(label).font(.headline).accessibilityAddTraits(.isHeader).padding(.top,7)
+    }
     @ViewBuilder func overview(_ slot:Int) -> some View {
-        WeekStrip(selection:$selectedDay).padding(.top,18)
-        StatRow(stats:homeStats).padding(.top,17)
-        let items = (todo + waiting + phases.filter(\.completed)).map { PhaseTodo(phase:$0) }
-        VStack(alignment:.leading,spacing:0) {
-            PanelTitle(title:staff ? "今日待办" : "待我处理",more:staff ? "全部事项" : "全部需求") { tab = 1 }
-            if items.isEmpty {
-                Text("当前没有待办").font(.system(size:13)).foregroundStyle(Color.yjSecondary)
-                    .padding(.vertical,13)
+        DayWelcome(role:role,number:staff ? todo.count : live,
+                   hint:staff ? (todo.isEmpty ? "暂无待办" : "优先处理交付审核") : "\(todo.count) 项需要你确认") {
+            if staff { jump(2); filter = 1 } else { jump(2) }
+        }
+        QuickStrip {
+            if staff {
+                QuickTile(index:0,title:"交付审核",note:"成果与反馈",icon:"checklist") { jump(2); filter = 1 }
+                QuickTile(index:1,title:"需求跟进",note:"查看需求",icon:"folder") { jump(1) }
+                QuickTile(index:2,title:"合作安排",note:"查看分期",icon:"calendar") { paths[slot].append(3) }
             } else {
-                DoneSinks(items,isDone:\.isDone,
-                          style:DoneSinksStyle(muted:Color.yjDoneGray,doneTitle:"已完成")) { item in
-                    let tag = todoTag(item.phase)
-                    Button { paths[slot].append(item.phase.id) } label: {
-                        TodoCheckRow(title:todoTitle(item.phase),
-                                     subtitle:item.phase.label + " · " + item.phase.status,
-                                     tag:tag.0,tone:tag.1,finished:item.isDone)
-                    }.buttonStyle(.plain)
-                }
+                QuickTile(index:0,title:"我的需求",note:"查看业务需求",icon:"doc.text") { jump(1) }
+                QuickTile(index:1,title:"项目进度",note:"查看阶段成果",icon:"chart.bar") { jump(2) }
+                QuickTile(index:2,title:"服务消息",note:"查看有解通知",icon:"ellipsis.bubble") { jump(3) }
             }
-        }.yjCard().padding(.top,13)
-        if !staff { WeekBars().padding(.top,13) }
+        }
+        HStack {
+            stamp(staff ? "优先办理" : "需要你确认")
+            Spacer()
+            Button("查看全部  ›") { jump(2); filter = 1 }.font(.footnote).frame(minHeight:44)
+        }
+        if todo.isEmpty { Text("当前没有待办").font(.footnote).foregroundStyle(Color.pageMuted).paper() }
+        DoneSinks(todo + phases.filter(\.completed),isDone:\.completed,
+                  style:DoneSinksStyle(muted:Color.pageMuted,doneTitle:"已完成",strikes:false)) { item in
+            WorkspaceRow(role:role,title:item.label,detail:item.title,icon:item.completed ? "checkmark.circle" : "checklist",status:item.status) { paths[slot].append(item.id) }.padding(.vertical,4)
+        }
+        if !waiting.isEmpty {
+            stamp("等他人处理")
+            phaseRows(waiting,slot)
+        }
+        if staff {
+            stamp("工作概览")
+            MetricStrip(role:role,data:[("等待他人",waiting.count),("待我办理",todo.count),("已验收",phases.filter(\.completed).count)])
+        } else {
+            stamp("项目动态")
+            summaryCard(0,slot)
+        }
     }
-
+    @ViewBuilder func phaseRows(_ rows:[WorkspacePhase],_ slot:Int) -> some View {
+        ForEach(rows) { phase in
+            WorkspaceRow(role:role,title:phase.label,detail:phase.title,
+                         icon:phase.completed ? "checkmark.circle" : (phase.mine ? "checklist" : "clock"),
+                         status:phase.status) { paths[slot].append(phase.id) }
+        }
+    }
     @ViewBuilder func requests(_ slot:Int) -> some View {
-        Text(staff ? "负责的需求" : "我的需求").font(.title2.bold())
-        ForEach([3,0],id:\.self) { start in
-            let active = phases.first { $0.project == phases[start].project && !$0.completed } ?? phases[start]
-            VStack(alignment:.leading,spacing:9) {
-                Text(active.project).font(.headline)
-                Text(start == 0 ? "核实经营报表字段，验证异常数据处理与人工复核。" : "核对采购单与入库单，明确差异处理规则。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                ForEach(phases.filter { $0.project == active.project },id:\.id) { phase in
-                    Text(phase.title + " · " + phase.requirement).font(.footnote)
+        MetricStrip(role:role,data:[("全部需求",starts.count),("待确认",phases[3].actions.contains(.agree) || store.book.stages[3].state == .pending ? 1 : 0),("在建",live)])
+        DeskSearch(hint:"搜索需求或交付项",value:$demandSearch)
+        let list = starts.reversed().filter { start in
+            demandSearch.deskTrimmed.isEmpty || parts(start).contains { ($0.project + $0.title + $0.requirement).localizedCaseInsensitiveContains(demandSearch.deskTrimmed) }
+        }
+        if list.isEmpty { Button("未找到需求，清空搜索") { demandSearch = "" } }
+        ForEach(list,id:\.self) { start in
+            let phase = first(start)
+            VStack(alignment:.leading,spacing:10) {
+                HStack {
+                    Text(phase.project).font(.headline)
+                    Spacer()
+                    StatusStamp(role:role,text:phase.status)
                 }
-                Button(start == 3 ? "查看合作安排 v\(store.book.version)" : "查看本期进度") {
-                    paths[slot].append(start == 3 ? start : active.id)
-                }.frame(minHeight:44)
-            }
-            Divider()
+                Text(start == 0 ? "核实经营报表字段，验证异常数据处理与人工复核。" : "核对采购单与入库单，明确差异处理规则。")
+                    .font(.footnote).foregroundStyle(Color.pageMuted)
+                ForEach(parts(start)) { item in
+                    Text(item.title + " · " + item.requirement).font(.caption)
+                }
+                Button(start == 3 ? "查看合作安排 v\(store.book.version)  ›" : "查看本期进度  ›") {
+                    paths[slot].append(start == 3 ? start : phase.id)
+                }.font(.footnote.bold()).frame(minHeight:44)
+            }.paper(16,21)
         }
     }
-
-    @ViewBuilder func projects(_ slot:Int) -> some View {
-        TextField("搜索项目或交付项",text:$query).padding(13)
-            .background(Color.deskWash,in:RoundedRectangle(cornerRadius:12))
-        Picker("状态",selection:$filter) {
-            Text("全部").tag(0)
-            Text("待我办理").tag(1)
-            Text("已验收").tag(2)
-        }.pickerStyle(.segmented)
-        let results = phases.filter { phase in
-            let match = query.deskTrimmed.isEmpty || (phase.label + phase.title).contains(query.deskTrimmed)
-            return match && (filter == 0 || (filter == 1 ? phase.mine : phase.completed))
+    func summaryCard(_ start:Int,_ slot:Int) -> some View {
+        let phase = first(start)
+        let list = parts(start)
+        return ProgressTile(role:role,name:phase.project,note:phase.label + " · " + phase.title,
+                            status:phase.status,done:list.filter(\.completed).count,total:list.count) {
+            paths[slot].append(phase.id)
         }
-        if results.isEmpty {
+    }
+    var matches:[WorkspacePhase] {
+        phases.filter { phase in
+            let match = query.deskTrimmed.isEmpty || (phase.label + phase.title).localizedCaseInsensitiveContains(query.deskTrimmed)
+            return match && (filter == 0 || (filter == 1 && phase.mine) || (filter == 2 && phase.completed))
+        }
+    }
+    @ViewBuilder func projects(_ slot:Int) -> some View {
+        let finished = starts.filter { first($0).completed }.count
+        MetricStrip(role:role,data:[("全部项目",starts.count),("在建",live),("已完成",finished)])
+        FilterBar(names:["全部","待我办理","已验收"],selection:$filter)
+        DeskSearch(hint:"搜索项目或交付项",value:$query)
+        if matches.isEmpty {
             Button("暂无匹配项目，清空条件") { query = ""; filter = 0 }
         }
-        ForEach([0,3],id:\.self) { start in
-            let name = phases[start].project
-            group(name,results.filter { $0.project == name },slot)
+        if filter == 0 && query.deskTrimmed.isEmpty {
+            ForEach(starts,id:\.self) { start in summaryCard(start,slot) }
+            stamp("分期交付")
         }
+        phaseRows(matches,slot)
     }
-
-    @ViewBuilder func group(_ heading:String,_ items:[WorkspacePhase],_ slot:Int) -> some View {
-        if !items.isEmpty {
-            VStack(alignment:.leading,spacing:0) {
-                Text(heading).font(.headline).padding(.vertical,6)
-                ForEach(items,id:\.id) { phase in
-                    Button { paths[slot].append(phase.id) } label: {
-                        HStack {
-                            VStack(alignment:.leading,spacing:5) {
-                                Text(heading == phase.project ? phase.title : phase.label).font(.body.weight(.medium))
-                                Text(phase.status).font(.subheadline)
-                                    .foregroundStyle(phase.mine ? Color.deskRed : Color.secondary)
-                            }
-                            Spacer()
-                            Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                        }.padding(.vertical,13).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    Divider()
-                }
-            }
-        }
-    }
-
     @ViewBuilder func messages(_ slot:Int) -> some View {
+        FilterBar(names:["全部","未读 \(unread)","合作通知"],selection:$messageFilter)
+        DeskSearch(hint:"搜索项目或通知",value:$messageSearch)
+        let results = inbox.filter { item in
+            let match = messageSearch.deskTrimmed.isEmpty || (item.title + phases[item.stage].label).localizedCaseInsensitiveContains(messageSearch.deskTrimmed)
+            return match && (messageFilter == 0 || (messageFilter == 1 && !item.read) || (messageFilter == 2 && item.stage >= 3))
+        }
         HStack {
-            Button(onlyUnread ? "查看全部" : "仅未读 \(unread)") { onlyUnread.toggle() }
+            Text(messageFilter == 2 ? "采购对账 · 合作通知" : "近期通知").font(.headline)
             Spacer()
             Button("全部已读") {
                 for n in store.book.workspaceNotices.indices where store.book.workspaceNotices[n].role == role {
                     store.book.workspaceNotices[n].read = true
                 }
-            }.disabled(unread == 0)
+            }.font(.footnote).disabled(unread == 0).frame(minHeight:44)
         }
-        if onlyUnread && unread == 0 { Text("没有未读消息").foregroundStyle(.secondary) }
-        ForEach(inbox.filter { !onlyUnread || !$0.read }) { notice in
-            Button {
+        if results.isEmpty { Text("没有符合条件的通知").font(.footnote).foregroundStyle(Color.pageMuted).paper() }
+        ForEach(results) { notice in
+            WorkspaceRow(role:role,title:notice.title,detail:phases[notice.stage].label,icon:notice.read ? "envelope.open" : "bell",status:notice.read ? "" : "未读") {
                 if let n = store.book.workspaceNotices.firstIndex(where:{ $0.id == notice.id && $0.role == role }) {
                     store.book.workspaceNotices[n].read = true
                     paths[slot].append(notice.stage)
                 }
-            } label: {
-                HStack(spacing:14) {
-                    Image(systemName:notice.read ? "envelope.open" : "envelope.badge.fill").foregroundStyle(Color.deskBlue)
-                    VStack(alignment:.leading,spacing:5) {
-                        Text(notice.title).font(.body.weight(.medium))
-                        Text(phases[notice.stage].label).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName:"chevron.right").font(.caption)
-                }.frame(minHeight:44).contentShape(Rectangle())
-            }.buttonStyle(.plain)
-            Divider()
+            }
         }
     }
-
     @ViewBuilder var profile: some View {
-        Label(staff ? "项目运营" : "企业代表",systemImage:staff ? "person.crop.circle.badge.checkmark" : "building.2")
-            .font(.title2.bold())
-        Text(session.email).foregroundStyle(.secondary)
-        Divider()
-        Text(staff ? "负责项目的任务复核、成果审核和企业转交" : "本企业合作安排、交付材料与分期验收")
-        if !staff {
-            Button("查看采购对账合作安排") { paths[4].append(3) }
-        }
+        IdentityPanel(role:role,name:staff ? "有解运营" : "企业客户",info:session.email)
+        stamp("工作身份")
+        WorkspaceRow(role:role,title:role.area,detail:"切换登录账号",icon:"person",status:"",action:logout)
+        stamp("业务管理")
+        WorkspaceRow(role:role,title:staff ? "需求跟进" : "我的需求",detail:"查看需求与合作进度",icon:"briefcase",status:"") { jump(1) }
+        WorkspaceRow(role:role,title:"合作安排",detail:"采购对账 · 分期计划",icon:"calendar",status:"") { paths[4].append(3) }
+        WorkspaceRow(role:role,title:staff ? "交付审核" : "交付验收",detail:"本期成果与版本记录",icon:"checkmark.circle",status:"") { jump(2) }
+        WorkspaceRow(role:role,title:"业务通知",detail:"重要消息与提醒",icon:"bell",status:unread > 0 ? "\(unread) 未读" : "") { jump(3) }
+        stamp("账号设置")
         Button("切换账号",action:logout).buttonStyle(DeskActionStyle())
-        Button("重置本机演练",role:.destructive) { reset = true }
-        Text("有解 0.10.2 · 演示项目保存在本机，重置将清除三方记录。")
-            .font(.footnote).foregroundStyle(.secondary)
+        Button("重置本机演练",role:.destructive) { reset = true }.frame(minHeight:44)
+        Text("有解 0.10.3 · 演示项目保存在本机，重置将清除三方记录。").font(.footnote).foregroundStyle(.secondary)
     }
 }
+
 
 #if DEBUG && targetEnvironment(simulator)
 extension RoleShell {

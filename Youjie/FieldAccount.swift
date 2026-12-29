@@ -4,6 +4,7 @@ extension DeskScreen {
     var notices: [Int] {
         m.notices.indices.reversed().filter { n in
             let event = m.notices[n]
+            guard query.deskTrimmed.isEmpty || (event.text + event.route.page.rawValue).localizedCaseInsensitiveContains(query.deskTrimmed) else { return false }
             return pick == 0 || (pick == 1 && !event.read) || (pick == 2 && [.work,.phase,.compare,.track,.thread,.risks].contains(event.route.page))
         }
     }
@@ -23,9 +24,10 @@ extension DeskScreen {
     @ViewBuilder var messagePages: some View {
         switch r.page {
         case .msg:
-            row("协作话题","按项目和任务查看","bubble.left.and.bubble.right") { go(.topics) }
             choose(["全部","未读 \(m.unread)","项目"],$pick)
-            VStack(spacing:0) {
+            DeskSearch(hint:"搜索通知",value:$query)
+            row("协作话题","按项目和任务查看","bubble.left.and.bubble.right") { go(.topics) }
+            VStack(spacing:8) {
                 group("近期通知",m.unread > 0 ? "全部已读" : "已读完") {
                     for n in m.notices.indices { s.book.notices[n].read = true }
                 }
@@ -97,28 +99,19 @@ extension DeskScreen {
         switch r.page {
         case .me:
             Button { go(.profile) } label: {
-                HStack(spacing:15) {
-                    Text("FDE").font(.system(.headline,design:.rounded).bold()).foregroundStyle(Color.white)
-                        .frame(width:57,height:57).background(Color.fde(0x204fb8),in:Circle())
-                    VStack(alignment:.leading,spacing:5) {
-                        Text("合作工程师").font(.title3.bold())
-                        small(m.city + " · " + m.skills)
-                    }
-                    Spacer()
-                    Image(systemName:"chevron.right").foregroundStyle(.secondary)
-                }.multilineTextAlignment(.leading)
+                IdentityPanel(role:.fde,name:"FDE 工程师",info:m.city + " · " + m.skills)
             }.buttonStyle(.plain)
-            Divider()
-            moneyHeader
-            Divider()
-            VStack(spacing:0) {
-                row("合作身份","","person.2","个人与团队") { go(.team) }
-                row("可用档期","","calendar","\(m.available.count) 天") { go(.calendar) }
-                row("合作安排","采购对账 · v\(m.version)","paperplane") { go(.terms,3) }
-                row("本方结算","","creditcard") { go(.money) }
-                row("资料核验","","checkmark.shield",["待提供","核验中","已核验"][m.proof]) { go(.proof) }
-                row("偏好设置","","gearshape") { go(.settings) }
-            }
+            group("工作身份")
+            row("FDE 工作区","切换登录账号","person") { logout() }
+            row("合作身份","个人与团队","person.2") { go(.team) }
+            group("业务管理")
+            row("FDE 档案","个人资料与能力标签","person.crop.rectangle") { go(.profile) }
+            row("资料核验","资质与能力证明","checkmark.shield",["待提供","核验中","已核验"][m.proof]) { go(.proof) }
+            row("可用档期","管理合作时间","calendar","\(m.available.count) 天") { go(.calendar) }
+            row("合作安排","采购对账 · v\(m.version)","paperplane") { go(.terms,3) }
+            row("本方结算","报酬及账款核对","creditcard") { go(.money) }
+            group("账号设置")
+            row("偏好设置","金额显示、动效与演练","gearshape") { go(.settings) }
         case .profile:
             title("合作工程师")
             line("服务城市",m.city)
@@ -172,7 +165,7 @@ extension DeskScreen {
             row("演练控制","网络、管理端登记和辅助服务") { s.simulator = true }
             Button("重置演练",role:.destructive) { confirm = true }.frame(minHeight:44)
             Button("退出登录",role:.destructive) { logout() }.frame(minHeight:44)
-            small("有解 0.10.2 · 三个演示账号共用本机项目，切换账号后保留记录。")
+            small("有解 0.10.3 · 三个演示账号共用本机项目，切换账号后保留记录。")
         default: EmptyView()
         }
     }
@@ -268,7 +261,7 @@ struct FieldSimulator: View {
                     }
                     Text("提交问题、工单或核对申请后，此处会出现对应操作。").font(.footnote).foregroundStyle(.secondary)
                 }
-            }.navigationTitle("演练").navigationBarTitleDisplayMode(.inline)
+            }.scrollContentBackground(.hidden).background(AppRole.fde.canvas).navigationTitle("演练").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement:.confirmationAction) { Button("完成") { s.simulator = false } } }
         }
     }

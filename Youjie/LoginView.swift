@@ -1,9 +1,9 @@
 import SwiftUI
 
 private extension Color {
-    static let loginBlue = Color(red:47/255,green:95/255,blue:193/255)
-    static let loginInk = Color(red:23/255,green:44/255,blue:74/255)
-    static let loginQuiet = Color(red:98/255,green:110/255,blue:127/255)
+    static let loginBlue = AppRole.fde.ink
+    static let loginInk = Color.pageInk
+    static let loginQuiet = Color.pageMuted
 }
 
 // Paths follow the public mark's 32 × 32 coordinate system.
@@ -69,36 +69,19 @@ private struct BrandBanner: View {
     let width: CGFloat
     let safeTop: CGFloat
     var body: some View {
-        let height = width * 0.674
-        VStack(alignment:.leading,spacing:width * 0.072) {
-            HStack(spacing:5) {
-                YoujieSign().frame(width:28,height:28)
-                Text("有解").font(.system(size:21, weight:.bold))
-                Rectangle().fill(.white.opacity(0.35)).frame(width:1,height:14).padding(.horizontal,6)
-                Text("企业 AI 落地服务平台").font(.system(size:12)).foregroundStyle(Color.white.opacity(0.87))
-            }.lineLimit(1).minimumScaleFactor(0.82)
-            VStack(alignment:.leading, spacing:3) {
-                Text("每个企业 AI")
-                HStack(spacing:0) {
-                    Text("落地难题都")
-                    Text("有解").background(alignment:.bottom) {
-                        Capsule().fill(Color(red:1,green:107/255,blue:87/255))
-                            .frame(height:6).rotationEffect(.degrees(-3)).offset(y:-1)
-                    }
-                }
-            }.font(.system(size:width*0.068,weight:.bold))
-                .accessibilityElement(children:.ignore)
-                .accessibilityLabel("每个企业 AI 落地难题都有解")
-        }
-        .foregroundColor(.white)
-        .padding(.leading,width*0.063)
-        .padding(.top,max(10,width*0.195-safeTop))
-        .frame(width:width,height:max(160,height-safeTop),alignment:.topLeading)
-        .background(alignment:.top) {
-            Image("BrandNight").resizable()
-                .frame(width:width,height:height+width*0.11)
-                .offset(y:-safeTop).accessibilityHidden(true)
-        }
+        VStack(alignment:.leading,spacing:16) {
+            HStack(spacing:8) {
+                Text("解").foregroundStyle(.white).font(.headline).frame(width:32,height:32).background(Color.pine,in:RoundedRectangle(cornerRadius:10))
+                Text("有解").font(.headline)
+                Text("企业 AI 落地服务平台").font(.caption).foregroundStyle(Color.pageMuted)
+            }
+            Text("每个企业 AI\n落地难题都有解").font(.title2.weight(.heavy)).lineSpacing(4)
+                .minimumScaleFactor(0.7).frame(width:width*0.57,alignment:.leading)
+        }.foregroundStyle(Color.pageInk).frame(width:width*0.88,alignment:.leading)
+            .frame(width:width,height:max(160,width*0.674-safeTop),alignment:.center)
+            .overlay(alignment:.bottomTrailing) {
+                Image("Scenefde").resizable().scaledToFit().frame(width:width*0.44).accessibilityHidden(true)
+            }
     }
 }
 
@@ -172,7 +155,7 @@ struct LoginView: View {
                     .foregroundStyle(Color.loginBlue)
                     .frame(width:46,height:46)
                     .background {
-                        Circle().fill(LinearGradient(colors:[.white,Color(red:0.96,green:0.97,blue:0.99)],
+                        Circle().fill(LinearGradient(colors:[.pageCard,.deskPaper],
                                                      startPoint:.top,endPoint:.bottom))
                     }
                     .overlay(Circle().strokeBorder(Color(red:0.85,green:0.88,blue:0.94)))
@@ -212,7 +195,7 @@ struct LoginView: View {
             inside()
         }
         .font(.body).padding(.horizontal,15).frame(minHeight:56)
-        .background(Color(red:0.952,green:0.965,blue:0.985),in:RoundedRectangle(cornerRadius:19,style:.continuous))
+        .background(Color.deskPaper,in:RoundedRectangle(cornerRadius:19,style:.continuous))
         .textInputAutocapitalization(.never).autocorrectionDisabled()
     }
     private var mobileFields: some View {
@@ -320,7 +303,7 @@ struct LoginView: View {
                     agreed = true
                     afterDismiss = true
                     popup = nil
-                }.buttonStyle(LoginPill())
+                }.buttonStyle(LoginPill(color:.pine))
             case .wechat:
                 Text("微信登录暂未开通").font(.title2.bold())
                 Text("可返回使用手机号或邮箱登录。")
@@ -329,7 +312,7 @@ struct LoginView: View {
                 Text("有解正在内测。请联系平台工作人员申请账号。")
                 Button("打开官网登录页") {
                     if let url = URL(string:"https://youjieworks.com/login") { openURL(url) }
-                }.buttonStyle(LoginPill())
+                }.buttonStyle(LoginPill(color:.pine))
             case .reset:
                 Text("忘记密码").font(.title2.bold())
                 Text("请联系平台工作人员核实身份后重置密码。")
@@ -350,7 +333,7 @@ struct LoginView: View {
         VStack(spacing:0) {
             if mail { emailFields } else { mobileFields }
             helpers
-            Button("登录",action:begin).buttonStyle(LoginPill())
+            Button("登录",action:begin).buttonStyle(LoginPill(color:.pine))
             Spacer(minLength:20)
             loginMethods
             legalLinks.padding(.top,5)
@@ -362,11 +345,11 @@ struct LoginView: View {
         .padding(.horizontal,24).padding(.top,36).padding(.bottom,12)
         .frame(minHeight:max(0,height))
         .background(alignment:.top) {
-            RoundedRectangle(cornerRadius:33,style:.continuous).fill(Color.white)
+            RoundedRectangle(cornerRadius:33,style:.continuous).fill(Color.pageCard)
                 .padding(.bottom,-65)
         }
         .tint(.loginBlue)
-        .environment(\.colorScheme,.light)
+
     }
 
     var body: some View {
@@ -374,7 +357,7 @@ struct LoginView: View {
             let width = min(geo.size.width,470)
             let inset = geo.safeAreaInsets.top
             ZStack(alignment:.top) {
-                Color(red:13/255,green:31/255,blue:60/255).ignoresSafeArea()
+                AppRole.fde.canvas.ignoresSafeArea()
                 ScrollView {
                     VStack(spacing:0) {
                         BrandBanner(width:width,safeTop:inset)
@@ -385,17 +368,17 @@ struct LoginView: View {
                 .scrollIndicators(.hidden)
 
             }.overlay(alignment:.bottom) {
-                Color.white.frame(height:geo.safeAreaInsets.bottom)
+                Color.pageCard.frame(height:geo.safeAreaInsets.bottom)
                     .offset(y:geo.safeAreaInsets.bottom).allowsHitTesting(false)
             }
         }
-        .preferredColorScheme(.dark)
+
         .sheet(item:$popup,onDismiss:{
             if afterDismiss { afterDismiss = false; finish() }
         }) { item in
             ScrollView { dialog(item) }
                 .presentationDetents([.medium,.large]).presentationDragIndicator(.visible)
-                .preferredColorScheme(.light)
+
         }
     }
 }

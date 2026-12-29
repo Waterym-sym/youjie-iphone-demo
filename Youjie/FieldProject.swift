@@ -13,7 +13,37 @@ extension DeskScreen {
     }
     @ViewBuilder var projectPages: some View {
         switch r.page {
-        case .project:
+        case .project,.projects:
+            let completed = contracted.filter { m.stages[m.current($0)].state == .paid }.count
+            MetricStrip(role:.fde,data:[("全部项目",contracted.count),("进行中",contracted.count-completed),("已归档",completed)])
+            choose(["全部","在手","归档"],$pick)
+            DeskSearch(hint:"搜索项目",value:$query)
+            ForEach(projectList,id:\.self) { n in
+                let q = m.stages[m.current(n)]
+                let parts = m.stages.filter { $0.project == q.project }
+                let done = parts.filter { $0.state == .accepted || $0.state == .paid }.count
+                ProgressTile(role:.fde,name:q.project,note:"第\(q.number)期 · " + q.title,status:q.state.rawValue,done:done,total:parts.count) {
+                    if r.page == .projects { selectProject(n) }
+                    else { s.book.selected = q.id; go(.phase,q.id) }
+                }
+            }
+            if projectList.isEmpty { alt("未找到项目，清空筛选") { query = ""; pick = 0 } }
+            if r.page == .project && projectList.contains(i < 3 ? 0 : 3) {
+                projectPanel
+            }
+        case .archive:
+            title(p.project)
+            ForEach(stages,id:\.self) { n in
+                row(m.stages[n].title,"正式成果 · 第\(m.stages[n].number)期") { go(.versions,n) }
+                row("本期尾款",m.amount(m.stages[n].fee)) { go(.bill,n,n) }
+            }
+        case .risk,.risks: issuesPage
+        case .phase,.track,.compare,.versions,.version,.result: history
+        case .editor,.check: submission
+        default: EmptyView()
+        }
+    }
+    @ViewBuilder var projectPanel: some View {
             Menu {
                 ForEach(contracted,id:\.self) { n in
                     Button(m.stages[n].project) { selectProject(n) }
@@ -54,16 +84,16 @@ extension DeskScreen {
                 }
             }
             VStack(alignment:.leading,spacing:10) {
-                Divider().padding(.bottom,8)
+
                 if p.state.active { title(p.next) }
                 else { title(p.title + " · " + p.state.rawValue) }
                 small(p.docs.last?.comment.nonempty ?? p.standard)
-            }.padding(.top,6)
+            }.paper()
             if p.state.active {
                 primary(p.maySubmit ? "准备正式交付" : "进入现场工作台") { go(p.maySubmit ? .editor : .bench) }
                 if p.maySubmit { row("现场工作台","调研、日志与复测","checklist") { go(.bench) } }
             } else if m.stages[m.current(i)].state == .paid { primary("项目归档") { go(.archive) } }
-            VStack(spacing:0) {
+            VStack(spacing:8) {
                 row("交付节点","验收要求与提交记录","doc.text") { go(.phase) }
                 if p.state == .returned { row("退回与补件","v\(p.docs.count)","arrow.uturn.backward") { go(.compare) } }
                 row("交接进度","","clock") { go(.track) }
@@ -71,25 +101,6 @@ extension DeskScreen {
                 if i < 3 { row("售后工单","第一期","wrench",m.ticketStatus) { go(.tickets,0) } }
                 row("全部项目","","folder") { go(.projects) }
             }
-        case .projects:
-            input("搜索项目","项目名称",$query,1)
-            choose(["全部","在手","归档"],$pick)
-            ForEach(projectList,id:\.self) { n in
-                let q = m.stages[m.current(n)]
-                row(q.project,"第\(q.number)期 · " + q.title,"folder",q.state.rawValue) { selectProject(n) }
-            }
-            if projectList.isEmpty { alt("未找到项目，清空筛选") { query = ""; pick = 0 } }
-        case .archive:
-            title(p.project)
-            ForEach(stages,id:\.self) { n in
-                row(m.stages[n].title,"正式成果 · 第\(m.stages[n].number)期") { go(.versions,n) }
-                row("本期尾款",m.amount(m.stages[n].fee)) { go(.bill,n,n) }
-            }
-        case .risk,.risks: issuesPage
-        case .phase,.track,.compare,.versions,.version,.result: history
-        case .editor,.check: submission
-        default: EmptyView()
-        }
     }
     @ViewBuilder var history: some View {
         tag(context)

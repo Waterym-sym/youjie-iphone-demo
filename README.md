@@ -1,8 +1,10 @@
-# 有解 · iPhone 0.10.2
+# 有解 · iPhone 0.10.3
 
 有解履约协作的原生 SwiftUI 演示。仅含模拟数据，角色及权限用于交互验证。最低 iOS 17。系统支持时使用原生 Liquid Glass 标签栏和交互式胶囊按钮，旧系统使用磨砂材质。
 
-0.10.2 视觉对齐：三方首页严格按批准效果图尺寸排版，一周日期条改为自绘（周一开头、今天蓝色圆圈），标签栏保留系统玻璃效果。0.10.0 样式重做：工作台式首页（大标题+日期+铃铛、一周日期条、一排四个数字小卡、勾选待办），期详情加交付进度时间线与封印交接票据，企业验收加手写签名与长按确认。界面组件来自 [SwiftPieces](https://swiftpieces.com/components)（单文件源码复制进 `Youjie/Components/`，保留原版权声明）：DoneSinks、StatusTimeline、HoldToConfirm、OutcomeScreen、QRCode、SignaturePad。组件为 MIT + Commons Clause 许可：可用于本应用（含商用），但不得单独出售或分发组件本身。
+0.10.3 统一三端样式。运营、FDE 和企业分别使用灰绿、雾蓝和暖金工作区，保留系统玻璃标签栏、交付时间线、交接票据、签名与长按确认。项目进度按已验收期数计算。首页的日期、安排与资料均为演示数据。左上角工作区菜单可返回登录页。企业端「我的需求」和「服务消息」连接已有记录。
+
+界面组件来自 [SwiftPieces](https://swiftpieces.com/components)（单文件源码复制进 `Youjie/Components/`，保留原版权声明）：DoneSinks、StatusTimeline、HoldToConfirm、OutcomeScreen、QRCode、SignaturePad。组件为 MIT + Commons Clause 许可：可用于本应用（含商用），但不得单独出售或分发组件本身。
 
 ## 体验
 
