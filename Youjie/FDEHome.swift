@@ -12,7 +12,7 @@ struct FDEEntry: View {
         if loggedIn {
             FDEHome { loggedIn = false }
         } else {
-            LoginView { loggedIn = true }
+            LoginView { _ in loggedIn = true }
         }
     }
 }

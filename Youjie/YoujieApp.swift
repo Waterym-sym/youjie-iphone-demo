@@ -239,7 +239,7 @@ struct Workspace: View {
                     .tint(Color.inkAccent)
                     .preferredColorScheme(actor.contractor || actor.client ? nil : .dark)
             } else {
-                LoginView { accounts = true }
+                LoginView { _ in accounts = true }
             }
         }
         .sheet(isPresented: $accounts) { NavigationStack { accountList } }

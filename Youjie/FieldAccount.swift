@@ -172,7 +172,7 @@ extension DeskScreen {
             row("演练控制","模拟有解和企业的操作") { s.simulator = true }
             Button("重置演练",role:.destructive) { confirm = true }.frame(minHeight:44)
             Button("退出登录",role:.destructive) { logout() }.frame(minHeight:44)
-            small("有解 FDE  0.7.0 · 数据仅在本次会话保留，退出后清空。")
+            small("有解 FDE  0.8.0 · 数据仅在本次会话保留，退出后清空。")
         default: EmptyView()
         }
     }

@@ -57,16 +57,30 @@ final class DeskSession: ObservableObject {
 }
 
 struct FieldEntry: View {
-    @State var logged = false
+    @State var session: DemoSession?
     init() {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        _logged = State(initialValue:args.contains { $0.hasPrefix("-page-") || ["-today","-offer","-project","-messages","-profile"].contains($0) })
+        // Preview launches can skip login straight into a role.
+        if args.contains("-internal") {
+            _session = State(initialValue: DemoSession(role: .internalTeam, email: "internal@youjie.demo"))
+        } else if args.contains("-enterprise") {
+            _session = State(initialValue: DemoSession(role: .enterprise, email: "enterprise@youjie.demo"))
+        } else if args.contains(where: { $0.hasPrefix("-page-") || ["-today","-offer","-project","-messages","-profile"].contains($0) }) {
+            _session = State(initialValue: DemoAccount.phoneSession)
+        }
         #endif
     }
     var body: some View {
-        if logged { FieldTabs { logged = false } }
-        else { LoginView { logged = true } }
+        if let session {
+            if session.role == .fde {
+                FieldTabs { self.session = nil }
+            } else {
+                RoleShell(session: session) { self.session = nil }
+            }
+        } else {
+            LoginView { session = $0 }
+        }
     }
 }
 struct FieldTabs: View {

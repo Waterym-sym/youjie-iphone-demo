@@ -104,7 +104,7 @@ private struct BrandBanner: View {
 
 // Local interaction preview. The app never submits credentials or stores them.
 struct LoginView: View {
-    var onAuthenticated: () -> Void
+    var onAuthenticated: (DemoSession) -> Void
     private enum Popup: String, Identifiable {
         case terms, privacy, invite, reset, wechat, consent
         var id: String { rawValue }
@@ -122,6 +122,7 @@ struct LoginView: View {
     @State private var agreed = false
     @State private var popup: Popup?
     @State private var feedback = ""
+    @State private var pending: DemoSession?
     @Environment(\.openURL) private var openURL
 
     private var mobileValid: Bool {
@@ -139,23 +140,28 @@ struct LoginView: View {
     private func begin() {
         focus = nil
         feedback = ""
+        let session: DemoSession
         if mail {
-            guard email.trimmingCharacters(in:.whitespacesAndNewlines).lowercased() == "demo@example.com",
-                  password == "YoujieDemo" else {
-                feedback = "请用示例账号，勿输入真实密码"
+            guard let matched = DemoAccount.authenticate(email: email, password: password) else {
+                feedback = "邮箱或密码不正确，请用演示账号，勿输入真实密码"
                 return
             }
+            session = matched
         } else {
             guard let sent = issued, receiver == phone else { feedback = "请为当前号码获取验证码"; return }
             guard Date().timeIntervalSince(sent) <= 300 else { feedback = "验证码已过期，请重新获取"; return }
             guard code == "246810" else { feedback = "验证码错误，请输入 246810"; return }
+            session = DemoAccount.phoneSession
         }
+        pending = session
         guard agreed else { popup = .consent; return }
         finish()
     }
     private func finish() {
         password = ""; code = ""; issued = nil; popup = nil
-        onAuthenticated()
+        guard let session = pending else { return }
+        pending = nil
+        onAuthenticated(session)
     }
     private func loginMethod<Icon: View>(
         _ name: String, action: @escaping () -> Void, @ViewBuilder icon: () -> Icon
@@ -262,7 +268,15 @@ struct LoginView: View {
             }
             HStack {
                 if mail {
-                    Button("填入示例账号") { email = "demo@example.com"; password = "YoujieDemo"; feedback = "" }
+                    Menu("填入演示账号") {
+                        ForEach(Array(DemoAccount.accounts.prefix(3)), id: \.email) { account in
+                            Button("\(account.role.rawValue) · \(account.email)") {
+                                email = account.email
+                                password = account.password
+                                feedback = ""
+                            }
+                        }
+                    }
                     Spacer()
                     Button("忘记密码？") { focus = nil; popup = .reset }
                 } else {
