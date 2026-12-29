@@ -95,7 +95,7 @@ extension DeskScreen {
                 ForEach(m.issues.indices,id:\.self) { n in
                     if m.issues[n].state == 0 { row("待有解答复",m.issues[n].body) { go(.risks,m.issues[n].stage) } }
                 }
-                small("其他参与方的操作可在右上角「演练」中模拟。")
+                small("项目进度随有解和企业的办理结果更新。")
             }
         case .deskwork:
             group("按期执行")
@@ -213,7 +213,7 @@ extension DeskScreen {
             Text("01   有解向你或你负责的团队发出邀请。")
             Text("02   核对周期、交付范围和款项，确认同一版本。")
             Text("03   双方确认后，由有解启动项目并登记约定的启动款。")
-            alt("返回机会") { s.pop() }
+            alt("返回派单") { s.pop() }
         case .leads,.visit,.diagnose: leadPage
         default: EmptyView()
         }

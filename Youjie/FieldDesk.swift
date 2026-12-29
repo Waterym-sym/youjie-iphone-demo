@@ -8,7 +8,25 @@ extension Color {
     static let deskWash = Color.fde(0xf1f2ef,night:0x26282b)
 }
 final class DeskSession: ObservableObject {
-    @Published var book = FieldBook()
+    @Published var book = FieldBook() {
+        didSet { persist() }
+    }
+    private var fileURL: URL? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-fieldGallery") { return nil }
+        #endif
+        return FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)
+            .first?.appendingPathComponent("workspace-09.json")
+    }
+    private func persist() {
+        guard let url = fileURL else { return }
+        do {
+            try FileManager.default.createDirectory(at:url.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try JSONEncoder().encode(book).write(to:url,options:[.atomic,.completeFileProtection])
+        } catch {
+            alert = "本机保存失败，请在退出前检查存储空间。"
+        }
+    }
     @Published var paths = Array(repeating:[DeskRoute](),count:5)
     @Published var tab = 0
     @Published var scoped: Int?
@@ -31,15 +49,26 @@ final class DeskSession: ObservableObject {
         paths[slot] = []
         tab = slot
     }
-    func reset() {
+    func clearNavigation() {
+        alert = ""
+        simulator = false
         paths = Array(repeating:[],count:5)
         memberPath = []
         scoped = nil
         tab = 0
-        book = FieldBook()
         generation = UUID()
     }
+    func reset() {
+        clearNavigation()
+        book = FieldBook()
+    }
     init() {
+        if let url = fileURL, FileManager.default.fileExists(atPath:url.path) {
+            do {
+                let restored = try JSONDecoder().decode(FieldBook.self,from:Data(contentsOf:url))
+                if restored.stages.map(\.id) == [0,1,2,3,4] { book = restored }
+            } catch { alert = "无法恢复本机演练记录。" }
+        }
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         let flags = ["today","offer","project","messages","profile"]
@@ -57,7 +86,12 @@ final class DeskSession: ObservableObject {
 }
 
 struct FieldEntry: View {
+    @StateObject private var workspace = DeskSession()
     @State var session: DemoSession?
+    func logout() {
+        session = nil
+        workspace.clearNavigation()
+    }
     init() {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -74,9 +108,9 @@ struct FieldEntry: View {
     var body: some View {
         if let session {
             if session.role == .fde {
-                FieldTabs { self.session = nil }
+                FieldTabs(session:workspace,logout:logout)
             } else {
-                RoleShell(session: session) { self.session = nil }
+                RoleShell(session:session,store:workspace,logout:logout)
             }
         } else {
             LoginView { session = $0 }
@@ -84,7 +118,7 @@ struct FieldEntry: View {
     }
 }
 struct FieldTabs: View {
-    @StateObject var session = DeskSession()
+    @ObservedObject var session: DeskSession
     let logout: () -> Void
     let icons = ["calendar","paperplane","folder","bubble.left.and.bubble.right","person"]
     var body: some View {
@@ -212,7 +246,7 @@ struct DeskScreen: View {
         .toolbar(main ? .hidden : .visible,for:.navigationBar)
         .toolbar {
             if !main && s.scoped == nil {
-                ToolbarItem(placement:.navigationBarTrailing) { Button("演练") { s.simulator = true }.font(.subheadline) }
+                ToolbarItem(placement:.navigationBarTrailing) { Button("切换账号",action:logout).font(.subheadline) }
             }
         }
         .onAppear {
@@ -241,7 +275,7 @@ struct DeskScreen: View {
                 s.book.stages[i].draft.file = url.lastPathComponent
             } catch { s.alert = "无法读取文件，请重新选择。" }
         }
-        .confirmationDialog(r.page == .check ? "将成果交给有解审核？" : "清除本次演练的全部记录？",isPresented:$confirm,titleVisibility:.visible) {
+        .confirmationDialog(r.page == .check ? "将成果交给有解审核？" : "重置三个演示账号的全部本地记录？",isPresented:$confirm,titleVisibility:.visible) {
             if r.page == .check { Button("确认提交") { send() } }
             else { Button("重置演练",role:.destructive) { s.reset() } }
             Button("取消",role:.cancel) {}
@@ -264,10 +298,10 @@ struct DeskScreen: View {
             Spacer()
             if r.page == .today { tool("square.and.pencil","写日志") { go(.write) } }
             if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
-            if r.page == .offer { tool("questionmark.circle","机会说明") { go(.rules) } }
+            if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
             if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
-            Button("演练") { s.simulator = true }.font(.subheadline.weight(.medium))
-                .frame(minWidth:56,minHeight:44).modifier(FDEGlass())
+            Button("切换账号",action:logout).font(.subheadline.weight(.medium))
+                .frame(minWidth:82,minHeight:44).modifier(FDEGlass())
         }
     }
     func tool(_ icon:String,_ text:String,_ action:@escaping ()->Void) -> some View {

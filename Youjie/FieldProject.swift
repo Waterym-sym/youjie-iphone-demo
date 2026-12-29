@@ -60,7 +60,8 @@ extension DeskScreen {
                 small(p.docs.last?.comment.nonempty ?? p.standard)
             }.padding(.top,6)
             if p.state.active {
-                primary(p.step == .done ? "准备正式交付" : "进入现场工作台") { go(p.step == .done ? .editor : .bench) }
+                primary(p.maySubmit ? "准备正式交付" : "进入现场工作台") { go(p.maySubmit ? .editor : .bench) }
+                if p.maySubmit { row("现场工作台","调研、日志与复测","checklist") { go(.bench) } }
             } else if m.stages[m.current(i)].state == .paid { primary("项目归档") { go(.archive) } }
             VStack(spacing:0) {
                 row("交付节点","验收要求与提交记录","doc.text") { go(.phase) }
@@ -105,7 +106,7 @@ extension DeskScreen {
             if p.state == .accepted || p.state == .paid { row("本期尾款",m.amount(p.fee)) { go(.bill,i,i) } }
         case .track:
             title(p.state.rawValue)
-            if p.state == .receipt { small("企业已确认收齐材料，仍需办理验收。") }
+            if p.state == .forward { small("有解已转交，等待企业验收。") }
             ForEach(p.trail.indices.reversed(),id:\.self) { n in
                 HStack(alignment:.top,spacing:15) { tag(String(format:"%02d",n+1)); Text(p.trail[n]) }
                 Divider()
@@ -120,8 +121,8 @@ extension DeskScreen {
                 Text(doc.comment).lineSpacing(5).foregroundStyle(Color.deskRed)
                 Divider()
                 row("上次提交",doc.body,"doc.text") { go(.version,i,p.docs.count-1) }
-                if p.step != .done { primary("处理现场任务") { go(.work) } }
-                alt("编辑补交草稿") { go(.editor) }
+                if p.maySubmit { primary("编辑补交草稿") { go(.editor) } }
+                else { primary("处理现场任务") { go(.work) } }
             } else { row("当前进度",p.state.rawValue) { go(.track) } }
         case .versions:
             if p.docs.isEmpty { small("还没有正式提交。") }
@@ -167,8 +168,8 @@ extension DeskScreen {
                 }
             }
             input("材料链接（可选）","https://",$s.book.stages[i].draft.link,1)
-            small("草稿保留在本次演练中。附件只记录文件名。")
-            if p.state.active && p.step == .done {
+            small("草稿保存在本机。示例附件仅记录名称。")
+            if p.maySubmit {
                 primary("核对并提交") {
                     if p.draft.valid { go(.check) }
                     else { s.alert = "请填写正文，并附文件或有效的 HTTPS 链接。" }
@@ -176,7 +177,7 @@ extension DeskScreen {
             } else if p.state.active { row("先完成任务复核",p.next) { go(.work) } }
             else { small("待上期尾款登记后可开始执行。") }
             alt("保存草稿并返回") { s.pop() }
-        } else if p.step == .done {
+        } else if p.maySubmit {
             title("提交给有解")
             line("待提交版本","v\(p.docs.count+1)")
             Divider()
@@ -189,8 +190,7 @@ extension DeskScreen {
     }
     func send() {
         guard s.scoped == nil else { return }
-        if let error = s.book.stages[i].send(a,offline:m.offline) { s.alert = error; return }
-        s.book.notify(p.title + "已提交 v\(p.docs.count)",.track,i)
+        if let error = s.book.submitStage(i,token:a) { s.alert = error; return }
         go(.result,i,p.docs.count-1)
     }
     @ViewBuilder var issuesPage: some View {

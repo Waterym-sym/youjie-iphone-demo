@@ -3,19 +3,17 @@ import Foundation
 /// The three permission types that allocate the whole app.
 /// Sub-identities (operations / project manager / finance, enterprise admin /
 /// member, personal / team FDE) live inside these, not beside them.
-enum AppRole: String, CaseIterable, Identifiable {
+enum AppRole: String, Codable, CaseIterable, Identifiable {
     case internalTeam = "有解内部"
     case fde = "FDE"
     case enterprise = "企业"
 
     var id: String { rawValue }
 
-    /// Bottom tab titles per role. FDE keeps its current five tabs;
-    /// the other two shells start empty behind the same structure.
     var tabs: [String] {
         switch self {
-        case .internalTeam: return ["工作台", "商机", "项目", "消息", "我的"]
-        case .fde: return ["今日", "机会", "项目", "消息", "我的"]
+        case .internalTeam: return ["今日", "需求", "项目", "消息", "我的"]
+        case .fde: return ["今日", "派单", "项目", "消息", "我的"]
         case .enterprise: return ["首页", "需求", "项目", "消息", "我的"]
         }
     }

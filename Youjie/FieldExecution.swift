@@ -58,7 +58,7 @@ extension DeskScreen {
                     _ = s.book.stages[i].start(who)
                 }
             } else if p.step == .review {
-                small(who == 0 ? "已交有解复核。可在演练中模拟结果。" : "已交给团队负责人，返回负责人视角进行复核。")
+                small(who == 0 ? "已交有解复核，结果会发到消息。" : "已交给团队负责人，返回负责人视角进行复核。")
             }
         }
         if p.step != .open {
@@ -76,7 +76,8 @@ extension DeskScreen {
             if let next = p.missing { primary("继续" + next.rawValue) { go(next) } }
             else {
                 primary("申请任务复核") {
-                    if s.book.stages[i].request(who) { s.book.notify(p.title + "已申请复核",.work,i) }
+                    if s.book.stages[i].request(who) { s.book.notify(p.title + "已申请复核",.work,i)
+                        if who == 0 { s.book.post(.internalTeam,i,"现场任务待复核") } }
                 }
             }
         }

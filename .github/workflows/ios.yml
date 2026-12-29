@@ -49,7 +49,7 @@ jobs:
           if-no-files-found: error
       - name: Verify business transitions
         run: |
-          swiftc Youjie/FieldModel.swift Tests/FieldFlow.swift -o "$RUNNER_TEMP/FieldFlow"
+          swiftc Youjie/FieldModel.swift Youjie/Collaboration.swift Youjie/RoleAccount.swift Tests/FieldFlow.swift -o "$RUNNER_TEMP/FieldFlow"
           "$RUNNER_TEMP/FieldFlow"
           swiftc Youjie/FDEModel.swift Tests/FDEFlow.swift -o "$RUNNER_TEMP/FDEFlow"
           "$RUNNER_TEMP/FDEFlow"
@@ -74,8 +74,19 @@ jobs:
             if [ "$count" -eq 55 ]; then break; fi
             sleep 5
           done
-          cp "$docs"/*.png .
           test "$count" -eq 55
+          target=55
+          for role in internal enterprise; do
+            target=$((target+6))
+            xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo "-$role" -fieldGallery -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+            for check in {1..36}; do
+              count=$(find "$docs" -name '*.png' | wc -l)
+              if [ "$count" -eq "$target" ]; then break; fi
+              sleep 5
+            done
+            test "$count" -eq "$target"
+          done
+          cp "$docs"/*.png .
           xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -login -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
           sleep 12
           xcrun simctl io "$device" screenshot login.png

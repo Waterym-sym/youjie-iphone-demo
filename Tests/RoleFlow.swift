@@ -26,8 +26,8 @@ struct RoleFlow {
         precondition(DemoAccount.authenticate(email: "nobody@youjie.demo",
                                               password: "YoujieFDE") == nil)
         // Every role has its own five bottom tabs.
-        precondition(AppRole.internalTeam.tabs == ["工作台", "商机", "项目", "消息", "我的"])
-        precondition(AppRole.fde.tabs == ["今日", "机会", "项目", "消息", "我的"])
+        precondition(AppRole.internalTeam.tabs == ["今日", "需求", "项目", "消息", "我的"])
+        precondition(AppRole.fde.tabs == ["今日", "派单", "项目", "消息", "我的"])
         precondition(AppRole.enterprise.tabs == ["首页", "需求", "项目", "消息", "我的"])
         for role in AppRole.allCases {
             precondition(role.tabIcons.count == role.tabs.count)

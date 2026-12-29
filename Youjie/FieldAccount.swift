@@ -169,10 +169,10 @@ extension DeskScreen {
             Toggle("隐藏所有金额",isOn:$s.book.mask)
             Toggle("减少动态效果",isOn:$s.book.reduce)
             Divider()
-            row("演练控制","模拟有解和企业的操作") { s.simulator = true }
+            row("演练控制","网络、管理端登记和辅助服务") { s.simulator = true }
             Button("重置演练",role:.destructive) { confirm = true }.frame(minHeight:44)
             Button("退出登录",role:.destructive) { logout() }.frame(minHeight:44)
-            small("有解 FDE  0.8.0 · 数据仅在本次会话保留，退出后清空。")
+            small("有解 0.9.0 · 三个演示账号共用本机项目，切换账号后保留记录。")
         default: EmptyView()
         }
     }
@@ -220,25 +220,23 @@ struct FieldSimulator: View {
                     Toggle("模拟正式提交断网",isOn:$s.book.offline)
                 } footer: { Text("仅操作本机示例数据，不会发给企业或有解。") }
                 ForEach(m.stages,id:\.id) { q in
-                    let actions = m.actions.filter { $0.1 == q.id }
-                    let verify = q.step == .review && q.owner == 0
-                    if verify || !actions.isEmpty || q.awaitingReply {
+                    if q.awaitingReply {
                         Section(q.label) {
-                            if verify {
-                                act("有解复核通过") { review(q.id,true) }
-                                act("有解退回复测") { review(q.id,false) }
-                            }
-                            ForEach(actions.indices,id:\.self) { n in
-                                let choice = actions[n]
-                                act(choice.0) { s.book.advance(q.id,choice.2) }
-                            }
-                            if q.awaitingReply {
                                 act("项目经理回复讨论") {
                                     s.book.stages[q.id].chat.append("项目经理\n请先按确认的范围验证，新增内容单独记录。")
                                     s.book.stages[q.id].awaitingReply = false
                                     s.book.notify(q.title + "有新回复",.thread,q.id)
                                 }
-                            }
+                        }
+                    }
+                }
+                Section("管理端演练") {
+                    if [.pending,.declined,.wait].contains(m.stages[3].state) {
+                        act("模拟管理员更新合作安排") { s.book.replaceOffer() }
+                    }
+                    ForEach(m.stages.filter { [.fund,.accepted].contains($0.state) },id:\.id) { stage in
+                        act(stage.label + (stage.state == .fund ? " · 登记启动款" : " · 登记尾款")) {
+                            s.book.simulateRegistration(stage.id)
                         }
                     }
                 }
@@ -273,9 +271,5 @@ struct FieldSimulator: View {
             }.navigationTitle("演练").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement:.confirmationAction) { Button("完成") { s.simulator = false } } }
         }
-    }
-    func review(_ n:Int,_ pass:Bool) {
-        s.book.stages[n].verify(byTeam:false,pass:pass)
-        s.book.notify(pass ? "任务复核通过" : "需要复测异常样例",.work,n)
     }
 }

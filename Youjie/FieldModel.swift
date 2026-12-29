@@ -1,28 +1,28 @@
 import Foundation
 
-enum DeskPage: String, CaseIterable, Hashable {
+enum DeskPage: String, Codable, CaseIterable, Hashable {
     case today = "今日", tasks = "全部事项", agenda = "会议安排", logs = "驻场日志", write = "记录日志", note = "日志详情", deskwork = "工作任务"
-    case offer = "机会", terms = "合作安排", agree = "确认合作", decline = "无法承接", response = "响应记录", rules = "机会说明", leads = "售前协助", visit = "拜访跟进", diagnose = "诊断与建议"
+    case offer = "派单", terms = "合作安排", agree = "确认合作", decline = "无法承接", response = "响应记录", rules = "派单说明", leads = "售前协助", visit = "拜访跟进", diagnose = "诊断与建议"
     case project = "项目", projects = "全部项目", phase = "交付节点", compare = "退回与补件", editor = "成果草稿", check = "提交复核", result = "提交回执", versions = "版本记录", version = "成果快照", track = "交接进度", risk = "现场问题", risks = "问题跟踪", archive = "项目归档", bench = "现场工作台", work = "任务详情", assign = "任务分工", survey = "现场调研", journal = "实施日志", qa = "质量自检", fix = "缺陷与复测", release = "部署与培训", tickets = "售后工单", ticket = "工单详情", repair = "处理与复测"
     case msg = "消息", event = "事件详情", topics = "协作话题", thread = "任务讨论"
     case me = "我的", profile = "FDE 档案", edit = "编辑档案", proof = "资料核验", calendar = "可用档期", money = "本方结算", bill = "款项详情", settings = "偏好设置", team = "合作身份", access = "授权范围", dispute = "账款核对"
     static let roots: [Self] = [.today,.offer,.project,.msg,.me]
     static let scoped: Set<Self> = [.work,.survey,.journal,.qa,.fix,.release,.thread]
 }
-struct DeskRoute: Hashable {
+struct DeskRoute: Codable, Hashable {
     let page: DeskPage
     var index = 1
     var item = -1
 }
-enum Handoff: String {
-    case locked = "上期未结束", pending = "待响应", declined = "等待有解处理", wait = "等待启动", fund = "待登记启动款", ready = "执行中", returned = "待补件", review = "有解审核中", passed = "待转交企业", forward = "待企业签收", receipt = "待企业验收", feedback = "待有解转达", accepted = "待登记尾款", paid = "已归档"
+enum Handoff: String, Codable {
+    case locked = "上期未结束", pending = "待响应", declined = "等待有解处理", wait = "等待启动", fund = "待登记启动款", ready = "执行中", returned = "待补件", review = "有解审核中", passed = "待转交企业", forward = "待企业验收", feedback = "有解处理中", accepted = "待登记尾款", paid = "已归档"
     var active: Bool { self == .ready || self == .returned }
     var contracted: Bool { ![.pending,.declined].contains(self) }
 }
-enum FieldStep: String {
+enum FieldStep: String, Codable {
     case open = "待接收", doing = "进行中", review = "待复核", done = "已复核"
 }
-struct FieldDocument {
+struct FieldDocument: Codable {
     var body = "", file = "", link = "", comment = ""
     var valid: Bool {
         let url = URL(string: link)
@@ -33,12 +33,14 @@ struct FieldDocument {
 extension String {
     var deskTrimmed: String { trimmingCharacters(in:.whitespacesAndNewlines) }
 }
-struct FieldStage {
+struct FieldStage: Codable {
     let id: Int
     let title: String
     let standard: String
     let fee: Int
     var state: Handoff
+    var enterpriseCopies: [EnterpriseCopy] = []
+    var reviewNotes: [Int:String] = [:]
     var owner = 0, round = 1
     var instruction = ""
     var step: FieldStep = .open
@@ -61,7 +63,12 @@ struct FieldStage {
         if last && training.isEmpty { return .release }
         return nil
     }
+    // The report project permits a document-only correction until field work starts.
+    var maySubmit: Bool {
+        state.active && ((id == 1 && step == .open && owner == 0) || (step == .done && missing == nil))
+    }
     var next: String {
+        if maySubmit && state == .returned { return "补交\(title)材料" }
         guard state.active else { return state.rawValue }
         switch step {
         case .open: return "接收\(title)任务"
@@ -72,7 +79,7 @@ struct FieldStage {
     }
     var nextPage: DeskPage {
         if !state.active { return .track }
-        if step == .done { return state == .returned ? .compare : .editor }
+        if maySubmit { return state == .returned ? .compare : .editor }
         return .work
     }
     mutating func start(_ who: Int) -> Bool {
@@ -108,7 +115,7 @@ struct FieldStage {
     }
     var revision: String { "\(id)/\(round)/\(docs.count)" }
     mutating func send(_ token:String, offline:Bool) -> String? {
-        guard state.active, step == .done, missing == nil, token == revision else { return "工作状态已变化，请返回核对本期任务。" }
+        guard maySubmit, token == revision else { return "工作状态已变化，请返回核对本期任务。" }
         guard draft.valid else { return "请填写正文，并添加附件或有效的 HTTPS 链接。" }
         guard !offline else { return "网络不可用。草稿已保留，恢复后可再次提交。" }
         docs.append(draft)
@@ -118,12 +125,12 @@ struct FieldStage {
         return nil
     }
 }
-struct DeskNotice {
+struct DeskNotice: Codable {
     let text: String
     let route: DeskRoute
     var read = false
 }
-struct DeskIssue {
+struct DeskIssue: Codable {
     let stage: Int
     let body: String
     var state = 0
@@ -137,9 +144,9 @@ struct DeskBill {
     var type: String { start ? "启动款" : "尾款" }
     var label: String { ["未开放","待登记","已登记"][status] }
 }
-struct FieldBook {
+struct FieldBook: Codable {
     var stages = [
-        FieldStage(id:0,title:"字段梳理",standard:"核对字段清单与导出列",fee:9000,state:.paid,step:.done,docs:[FieldDocument(body:"导出字段与样例已核对。",file:"字段清单.pdf")],trail:["企业已验收","有解已登记尾款"]),
+        FieldStage(id:0,title:"字段梳理",standard:"核对字段清单与导出列",fee:9000,state:.paid,enterpriseCopies:[EnterpriseCopy(source:1,body:"已核对导出字段与样例。",decision:.accepted,reply:"字段齐全。")],step:.done,docs:[FieldDocument(body:"导出字段与样例已核对。",file:"字段清单.pdf")],trail:["企业已验收","有解已登记尾款"]),
         FieldStage(id:1,title:"报表验证",standard:"补齐异常样例、复测结果和人工复核记录",fee:9000,state:.returned,round:2,docs:[FieldDocument(body:"常规报表已核对。",file:"核对清单.pdf",comment:"缺少异常样例"),FieldDocument(body:"已补充空值样例。",file:"验证记录.pdf",comment:"请附异常数据的复测结果和人工复核记录。")],trail:["v1 退回 · 缺少异常样例","v2 退回 · 缺少人工复核记录"]),
         FieldStage(id:2,title:"上线交接",standard:"核对试运行、回退方案与培训记录",fee:6000,state:.locked),
         FieldStage(id:3,title:"流程梳理",standard:"列明对账差异与人工处理规则",fee:6000,state:.pending),
@@ -149,6 +156,12 @@ struct FieldBook {
         DeskNotice(text:"项目周会定在周四上午",route:DeskRoute(page:.agenda),read:true),
         DeskNotice(text:"采购对账发来合作邀请",route:DeskRoute(page:.terms,index:3)),
         DeskNotice(text:"报表验证 v2 需要补件",route:DeskRoute(page:.compare))
+    ]
+    var enterpriseConfirmed = false
+    var workspaceNotices = [
+        WorkspaceNotice(role:.internalTeam,stage:1,title:"报表验证 v2 已退回补交"),
+        WorkspaceNotice(role:.enterprise,stage:0,title:"字段梳理已验收",read:true),
+        WorkspaceNotice(role:.enterprise,stage:3,title:"采购对账 · 合作安排待确认")
     ]
     var notes = ["现场观察\n导出后还要手动比对空值，周会确认处理规则。"]
     var noteStages = [1]
@@ -184,45 +197,12 @@ struct FieldBook {
     }
     mutating func respond(_ v:Int, reason:String? = nil) -> Bool {
         guard stages[3].state == .pending, version == v, reason?.deskTrimmed.isEmpty != true else { return false }
-        stages[3].state = reason == nil ? .wait : .declined
+        stages[3].state = reason == nil ? (enterpriseConfirmed ? .fund : .wait) : .declined
+        post(.internalTeam,3,reason == nil ? "FDE 已确认安排" : "FDE 说明无法承接")
+        if stages[3].state == .fund { post(.enterprise,3,"双方已确认合作安排") }
         response = reason ?? "已确认本团队承接两期工作。"
         notify(stages[3].state.rawValue,.response,3)
         return true
-    }
-    var actions: [(String,Int,Handoff)] {
-        var list = [(String,Int,Handoff)]()
-        for p in stages {
-            func add(_ name:String,_ to:Handoff) { list.append((name,p.id,to)) }
-            switch p.state {
-            case .pending,.declined: add("有解更新合作安排",.pending)
-            case .wait: add("双方确认，启动项目",.fund)
-            case .fund: add("登记启动款",.ready)
-            case .review: add("有解审核通过",.passed); add("有解退回补件",.returned)
-            case .passed: add("转交企业",.forward)
-            case .forward: add("企业确认收齐",.receipt); add("企业反馈缺件",.feedback)
-            case .receipt: add("企业验收通过",.accepted); add("企业反馈问题",.feedback)
-            case .feedback: add("有解转达补件要求",.returned)
-            case .accepted: add("有解登记尾款",.paid)
-            default: break
-            }
-        }
-        return list
-    }
-    mutating func advance(_ i:Int,_ to:Handoff) {
-        guard actions.contains(where: { $0.1 == i && $0.2 == to }) else { return }
-        var p = stages[i]
-        if to == .pending { version += 1; response = "" }
-        if to == .returned {
-            let n = p.docs.count-1
-            p.docs[n].comment = "请补充异常处理记录并重新验证。"
-            p.draft = FieldDocument(body:p.docs[n].body)
-            p.rework()
-        }
-        if to == .paid && !p.last { stages[i+1].state = .ready }
-        p.state = to
-        p.trail.append(to.rawValue)
-        stages[i] = p
-        notify(p.project + " · " + to.rawValue,to == .pending ? .terms : .phase,i)
     }
     mutating func service(_ type:Int,_ record:String, passed:Bool) {
         guard ticket == 1, !record.deskTrimmed.isEmpty else { return }
