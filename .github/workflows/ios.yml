@@ -55,6 +55,8 @@ jobs:
           "$RUNNER_TEMP/FDEFlow"
           swiftc Youjie/Business.swift Tests/Flow.swift -o "$RUNNER_TEMP/Flow"
           "$RUNNER_TEMP/Flow"
+          swiftc Youjie/RoleAccount.swift Tests/RoleFlow.swift -o "$RUNNER_TEMP/RoleFlow"
+          "$RUNNER_TEMP/RoleFlow"
       - name: Launch on iPhone Simulator
         shell: bash
         run: |
