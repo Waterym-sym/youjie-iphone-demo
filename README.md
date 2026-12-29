@@ -1,6 +1,8 @@
-# 有解 · iPhone 0.9.0
+# 有解 · iPhone 0.10.0
 
-有解履约协作的原生 SwiftUI 演示。仅含模拟数据，角色及权限用于交互验证。最低 iOS 16。系统支持时使用原生 Liquid Glass 标签栏和交互式胶囊按钮，旧系统使用磨砂材质。
+有解履约协作的原生 SwiftUI 演示。仅含模拟数据，角色及权限用于交互验证。最低 iOS 17。系统支持时使用原生 Liquid Glass 标签栏和交互式胶囊按钮，旧系统使用磨砂材质。
+
+0.10.0 样式重做：工作台式首页（大标题+日期+铃铛、一周日期条、一排四个数字小卡、勾选待办），期详情加交付进度时间线与封印交接票据，企业验收加手写签名与长按确认。界面组件来自 [SwiftPieces](https://swiftpieces.com/components)（单文件源码复制进 `Youjie/Components/`，保留原版权声明）：DateStrip、DoneSinks、StatusTimeline、HoldToConfirm、OutcomeScreen、QRCode、SignaturePad。组件为 MIT + Commons Clause 许可：可用于本应用（含商用），但不得单独出售或分发组件本身。
 
 ## 体验
 
