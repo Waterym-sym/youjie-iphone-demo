@@ -8,7 +8,7 @@ extension DeskScreen {
         contracted.filter { n in
             let j = m.current(n)
             let done = m.stages[j].state == .paid
-            return (pick == 0 || (pick == 2) == done) && (query.clean.isEmpty || m.stages[j].project.contains(query.clean))
+            return (pick == 0 || (pick == 2) == done) && (query.deskTrimmed.isEmpty || m.stages[j].project.contains(query.deskTrimmed))
         }
     }
     @ViewBuilder var projectPages: some View {

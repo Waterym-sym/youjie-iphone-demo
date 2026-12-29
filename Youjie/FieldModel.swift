@@ -27,11 +27,11 @@ struct FieldDocument {
     var valid: Bool {
         let url = URL(string: link)
         let validLink = url?.scheme?.lowercased() == "https" && !(url?.host ?? "").isEmpty
-        return !body.clean.isEmpty && (link.isEmpty ? !file.isEmpty : validLink)
+        return !body.deskTrimmed.isEmpty && (link.isEmpty ? !file.isEmpty : validLink)
     }
 }
 extension String {
-    var clean: String { trimmingCharacters(in:.whitespacesAndNewlines) }
+    var deskTrimmed: String { trimmingCharacters(in:.whitespacesAndNewlines) }
 }
 struct FieldStage {
     let id: Int
@@ -84,7 +84,7 @@ struct FieldStage {
     mutating func test(_ n:Int, passed:Bool, proof:String = "") {
         guard step == .doing, state.active, qa.indices.contains(n) else { return }
         if qa[n] == -1 {
-            guard !proof.clean.isEmpty else { return }
+            guard !proof.deskTrimmed.isEmpty else { return }
             repairs.append("第\(round)轮 · 检查 \(n+1) · \(passed ? "复测通过" : "复测失败")\n\(proof)")
         }
         qa[n] = passed ? 1 : -1
@@ -183,7 +183,7 @@ struct FieldBook {
         notices.append(DeskNotice(text:text,route:DeskRoute(page:page,index:index,item:item)))
     }
     mutating func respond(_ v:Int, reason:String? = nil) -> Bool {
-        guard stages[3].state == .pending, version == v, reason?.clean.isEmpty != true else { return false }
+        guard stages[3].state == .pending, version == v, reason?.deskTrimmed.isEmpty != true else { return false }
         stages[3].state = reason == nil ? .wait : .declined
         response = reason ?? "已确认本团队承接两期工作。"
         notify(stages[3].state.rawValue,.response,3)
@@ -225,7 +225,7 @@ struct FieldBook {
         notify(p.project + " · " + to.rawValue,to == .pending ? .terms : .phase,i)
     }
     mutating func service(_ type:Int,_ record:String, passed:Bool) {
-        guard ticket == 1, !record.clean.isEmpty else { return }
+        guard ticket == 1, !record.deskTrimmed.isEmpty else { return }
         serviceType = type
         ticket = type == 0 ? (passed ? 2 : 1) : 3
         serviceLog.append(record + "\n" + ticketStatus)

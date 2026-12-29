@@ -18,7 +18,8 @@ extension DeskScreen {
                         guard valid(a) else { return }
                         s.book.stages[i].owner = pick
                         s.book.stages[i].instruction = a
-                        s.book.stages[i].trail.append("执行人 · " + s.book.stages[i].worker)
+                        let worker = p.worker
+                        s.book.stages[i].trail.append("执行人 · " + worker)
                         s.pop()
                     }
                 } else { small("个人任务或已接收的任务不能更改分工。") }

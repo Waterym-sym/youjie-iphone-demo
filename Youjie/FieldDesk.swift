@@ -45,6 +45,10 @@ final class DeskSession: ObservableObject {
         let flags = ["today","offer","project","messages","profile"]
         tab = flags.firstIndex { args.contains("-" + $0) } ?? 0
         for page in DeskPage.allCases where !DeskPage.roots.contains(page) && args.contains("-page-\(page)") {
+            if page == .qa {
+                book.stages[1].step = .doing
+                book.stages[1].qa = [1,-1,1]
+            }
             paths[2] = [DeskRoute(page:page)]
             tab = 2
         }
@@ -325,7 +329,7 @@ struct DeskScreen: View {
         Binding(get:{checks.contains(n)},set:{if $0 { checks.insert(n) } else { checks.remove(n) }})
     }
     func valid(_ values:String...) -> Bool {
-        if values.contains(where:{$0.clean.isEmpty}) { s.alert = "请补齐以上内容。"; return false }
+        if values.contains(where:{$0.deskTrimmed.isEmpty}) { s.alert = "请补齐以上内容。"; return false }
         return true
     }
 }
