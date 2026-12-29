@@ -149,7 +149,7 @@ extension DeskScreen {
             }.foregroundStyle(Color.deskBlue)
             Text("采购对账").font(.title.bold())
             Text("梳理采购单与入库单的差异，验证人工复核流程。").font(.subheadline).lineSpacing(4)
-            line("团队承接","4 周  /  2 期")
+            line("团队承接","6 周  /  2 期")
             Divider()
             small("本团队约定金额")
             HStack {
@@ -179,15 +179,16 @@ extension DeskScreen {
                 primary("查看最新安排") { go(.terms,3) }
             } else if r.page == .decline {
                 choose(["档期冲突","范围不符","地点不便"],$reason)
-                input("补充原因","说明无法承接的具体原因",$a)
-                primary("发给有解") { if valid(a) { respond(["档期冲突","范围不符","地点不便"][reason] + " · " + a) } }
+                input("补充原因","可选，补充具体原因",$a)
+                primary("发给有解") { respond(["档期冲突","范围不符","地点不便"][reason] + (a.deskTrimmed.isEmpty ? "" : " · " + a)) }
             } else {
-                line("周期","4 周")
+                line("预计启动","2027 年 1 月 5 日")
+                line("周期","6 周 · 团队驻场")
                 line("本团队金额",m.amount(18000))
                 Divider()
                 ForEach(3...4,id:\.self) { j in
                     let q = m.stages[j]
-                    Text("第\(q.number)期  \(q.title)").font(.headline)
+                    Text("第\(q.number)期  \(q.title) · \(j == 3 ? 2 : 4) 周").font(.headline)
                     small(q.standard)
                     if j == 3 { line("启动款",m.amount(3000)) }
                     line("尾款",m.amount(q.fee))

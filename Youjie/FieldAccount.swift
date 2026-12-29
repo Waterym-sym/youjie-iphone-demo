@@ -114,6 +114,7 @@ extension DeskScreen {
             VStack(spacing:0) {
                 row("合作身份","","person.2","个人与团队") { go(.team) }
                 row("可用档期","","calendar","\(m.available.count) 天") { go(.calendar) }
+                row("合作安排","采购对账 · v\(m.version)","paperplane") { go(.terms,3) }
                 row("本方结算","","creditcard") { go(.money) }
                 row("资料核验","","checkmark.shield",["待提供","核验中","已核验"][m.proof]) { go(.proof) }
                 row("偏好设置","","gearshape") { go(.settings) }

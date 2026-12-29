@@ -64,15 +64,19 @@ jobs:
           xcodebuild -quiet -project Youjie.xcodeproj -target Youjie -configuration Debug -sdk iphonesimulator ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/sim" build
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/sim/Youjie.app"
-          for page in today project offer messages profile page-work page-qa page-ticket login; do
-            xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo "-$page" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
-            for delay in 9 10 14 20; do
-              sleep "$delay"
-              xcrun simctl io "$device" screenshot "$page.png"
-              if [ "$(stat -f%z "$page.png")" -gt 140000 ]; then break; fi
-            done
-            test "$(stat -f%z "$page.png")" -gt 140000 || echo "::warning::Review $page.png for a blank launch frame"
+          xcrun simctl launch "$device" com.example.youjie.demo -today -fieldGallery -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+          docs="$(xcrun simctl get_app_container "$device" com.example.youjie.demo data)/Documents"
+          for check in {1..120}; do
+            count=$(find "$docs" -name '*.png' | wc -l)
+            echo "$count of 55 destinations"
+            if [ "$count" -eq 55 ]; then break; fi
+            sleep 5
           done
+          cp "$docs"/*.png .
+          test "$count" -eq 55
+          xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -login -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+          sleep 12
+          xcrun simctl io "$device" screenshot login.png
       - uses: actions/upload-artifact@v4
         with:
           name: Youjie-preview

@@ -99,6 +99,9 @@ struct FieldTabs: View {
             }
         }
         .id(session.generation)
+        #if DEBUG && targetEnvironment(simulator)
+        .task { await FieldPreviews.capture(session) }
+        #endif
         .tint(Color.deskBlue)
         .transaction { if session.book.reduce { $0.disablesAnimations = true } }
         .sheet(isPresented:$session.simulator) { FieldSimulator(s:session) }

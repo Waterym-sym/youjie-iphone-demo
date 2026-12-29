@@ -156,7 +156,7 @@ struct FieldBook {
     var version = 3, response = "", visitLog = [String](), diagnosis = ""
     var prepared = false, offline = false, mask = false, reduce = false
     var city = "示例城市", skills = "业务调研、数据验证", proof = 0
-    var available = Set([25,26]), selected = 1
+    var available = Set([25]), selected = 1
     var ticket = 0, serviceType = 0, serviceLog = [String]()
     var disputes = [Int:String](), answered = Set<Int>()
     var ticketStatus: String { ["待接收","处理中","待确认","待评估","已关闭"][ticket] }
