@@ -142,7 +142,7 @@ extension FieldBook {
         return stages.map { stage in
             let internalView = role == .internalTeam
             let actions = permitted(role,stage)
-            let documents = internalView ? stage.docs.enumerated().map { offset, doc in
+            let documents: [ReviewRecord] = internalView ? stage.docs.enumerated().map { offset, doc in
                 let title = "FDE 成果 v\(offset+1)"
                 let review = stage.reviewNotes[offset+1] ?? ""
                 let details = [doc.file,doc.link,review,doc.comment].filter { !$0.isEmpty }
