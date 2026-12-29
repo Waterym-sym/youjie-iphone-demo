@@ -224,6 +224,7 @@ struct DeskScreen: View {
     @State var confirm = false
     @State var importing = false
     @State var initialized = false
+    @State var selectedDay = Date()
     var m: FieldBook { s.book }
     var i: Int { r.page == .project ? m.selected : r.index }
     var p: FieldStage { m.stages[i] }
@@ -240,7 +241,7 @@ struct DeskScreen: View {
             .frame(maxWidth:550,alignment:.leading).padding(.horizontal,21).padding(.top,10).padding(.bottom,40)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.deskPaper.ignoresSafeArea())
+        .background(Color.yjBackground.ignoresSafeArea())
         .navigationTitle(main ? "" : r.page.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(main ? .hidden : .visible,for:.navigationBar)
@@ -292,16 +293,18 @@ struct DeskScreen: View {
         }
     }
     var head: some View {
-        HStack {
-            Text(r.page.rawValue).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            if r.page == .today { Text("12 月").font(.title3).foregroundStyle(.secondary) }
-            Spacer()
-            if r.page == .today { tool("square.and.pencil","写日志") { go(.write) } }
-            if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
-            if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
-            if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
-            Button("切换账号",action:logout).font(.subheadline.weight(.medium))
-                .frame(minWidth:82,minHeight:44).modifier(FDEGlass())
+        VStack(alignment:.leading,spacing:2) {
+            AppHeader(title:r.page.rawValue,unread:m.unread) { s.home(3) }
+            HStack(spacing:4) {
+                if r.page == .today { tool("square.and.pencil","写日志") { go(.write) } }
+                if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
+                if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
+                if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
+                Spacer()
+                Button("切换账号",action:logout)
+                    .font(.caption.weight(.medium)).foregroundStyle(Color.yjSecondary)
+                    .frame(minHeight:28)
+            }
         }
     }
     func tool(_ icon:String,_ text:String,_ action:@escaping ()->Void) -> some View {

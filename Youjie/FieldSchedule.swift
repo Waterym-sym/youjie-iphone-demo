@@ -1,5 +1,11 @@
 import SwiftUI
 
+struct StageTodo: Identifiable {
+    let stage: FieldStage
+    var id: Int { stage.id }
+    var isDone: Bool { stage.state == .paid }
+}
+
 extension DeskScreen {
     var active: [FieldStage] { m.stages.filter { $0.state.active } }
     var mine: [FieldStage] { active.filter { $0.owner != 0 || $0.step != .review } }
@@ -63,8 +69,11 @@ extension DeskScreen {
     @ViewBuilder var todayPages: some View {
         switch r.page {
         case .today:
-            week
-            Divider()
+            DateStrip(selection:$selectedDay,style:DateStripStyle(accent:Color.yjBlue))
+            StatRow(stats:[("新派单",offers.state == .pending ? "1" : "0",true),
+                           ("审核中","\(m.stages.filter { $0.state == .review }.count)",false),
+                           ("待补件","\(m.stages.filter { $0.state == .returned }.count)",false),
+                           ("已登记结算","¥9,000",false)])
             focus
             HStack(spacing:0) {
                 shortcut("checklist","工作任务",.deskwork)
@@ -72,9 +81,22 @@ extension DeskScreen {
                 shortcut("briefcase","售前跟进",.leads)
                 shortcut("wrench.and.screwdriver","售后工单",.tickets)
             }.padding(.vertical,8)
+            VStack(alignment:.leading,spacing:4) {
+                HStack {
+                    Text("今日待办").font(.headline).foregroundStyle(Color.yjInk)
+                    Spacer()
+                    Button("全部事项") { go(.tasks) }.font(.caption).foregroundStyle(Color.yjSecondary)
+                }
+                DoneSinks((mine + m.stages.filter { $0.state == .paid }).map { StageTodo(stage:$0) },
+                          isDone:\.isDone,style:DoneSinksStyle(doneTitle:"已完成")) { item in
+                    Button { go(item.stage.nextPage,item.stage.id) } label: {
+                        TodoCheckRow(title:item.stage.next,subtitle:item.stage.label,
+                                     tag:item.stage.state.rawValue,tone:.orange,
+                                     finished:item.isDone)
+                    }.buttonStyle(.plain)
+                }
+            }.yjCard()
             VStack(spacing:0) {
-                group("接下来","全部事项") { go(.tasks) }
-                ForEach(Array(mine.dropFirst()),id:\.id) { q in row(q.next,q.label,"folder") { go(q.nextPage,q.id) } }
                 secondaryTasks
                 row("驻场日志","\(m.notes.count) 篇 · 仅自己可见","book.closed") { go(.logs) }
             }

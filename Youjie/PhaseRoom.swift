@@ -19,6 +19,8 @@ struct PhaseRoom: View {
                 if !result.isEmpty {
                     Label(result,systemImage:"checkmark.circle.fill").foregroundStyle(Color.deskBlue)
                 }
+                timeline
+                if !phase.copies.isEmpty || phase.completed { sealTicket }
                 Divider()
                 Text("本期验收要求").font(.headline)
                 Text(phase.requirement).lineSpacing(4)
@@ -57,7 +59,7 @@ struct PhaseRoom: View {
                 }
             }
             .frame(maxWidth:550,alignment:.leading).padding(21)
-        }.background(Color.deskPaper.ignoresSafeArea())
+        }.background(Color.yjBackground.ignoresSafeArea())
         .navigationTitle(phase.label).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible,for:.navigationBar)
         .toolbar { ToolbarItem(placement:.navigationBarTrailing) { Button("切换账号",action:logout).font(.subheadline) } }
@@ -66,6 +68,63 @@ struct PhaseRoom: View {
                 result = action.rawValue + " · 已记录"
             }
         }
+    }
+
+    private var timelineSteps: [StatusTimeline.Step] {
+        let submitted = !phase.records.isEmpty || !phase.copies.isEmpty || phase.completed
+        let reviewed = !phase.copies.isEmpty || phase.completed || phase.actions.contains(.publish)
+        let published = !phase.copies.isEmpty || phase.completed
+        let accepted = phase.completed
+        // token carries the handoff state raw value; 已归档 means tail payment registered.
+        let paid = phase.token.split(separator:"/").dropFirst().first == "已归档"
+        let done = [submitted,reviewed,published,accepted,paid]
+        let titles = ["FDE 提交成果","有解审核","转交企业版","企业验收","尾款登记"]
+        var currentAssigned = false
+        return zip(titles,done).map { title,isDone in
+            if isDone { return StatusTimeline.Step(title,status:.complete) }
+            if !phase.locked && !currentAssigned {
+                currentAssigned = true
+                return StatusTimeline.Step(title,status:.current)
+            }
+            return StatusTimeline.Step(title,status:.pending)
+        }
+    }
+
+    @ViewBuilder var timeline: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("交付进度").font(.headline).foregroundStyle(Color.yjInk)
+            StatusTimeline(steps:timelineSteps,tint:Color.yjOrange,expandsCurrent:false)
+        }.yjCard()
+    }
+
+    private var sealNumber: String { "YJ-2026-000\(phase.id + 1)" }
+    private var sealCode: String {
+        String(format:"%04X %04X",(phase.id + 1) * 0x9f2c % 0x10000,(phase.copies.count + 1) * 0xa41b % 0x10000)
+    }
+
+    @ViewBuilder var sealTicket: some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack {
+                Label("封印交接",systemImage:"seal").font(.headline).foregroundStyle(Color.yjInk)
+                Spacer()
+                Text("交接单号 " + sealNumber).font(.caption).foregroundStyle(Color.yjSecondary)
+            }
+            HStack(alignment:.center,spacing:16) {
+                VStack(alignment:.leading,spacing:6) {
+                    Text("FDE → 企业").font(.title3.bold()).foregroundStyle(Color.yjInk)
+                    Text(phase.label).font(.subheadline).foregroundStyle(Color.yjSecondary)
+                    Text(phase.copies.isEmpty ? "已验收" : "企业版第 \(phase.copies.count) 版")
+                        .font(.subheadline).foregroundStyle(Color.yjSecondary)
+                    Text("封印码 " + sealCode)
+                        .font(.subheadline.weight(.semibold)).monospaced()
+                        .foregroundStyle(Color.yjBlue)
+                }
+                Spacer()
+                QRCode(sealNumber + " · " + phase.label + " · 企业版\(phase.copies.count)")
+                    .frame(width:132,height:132)
+            }
+            Text("扫码核对交接链").font(.caption).foregroundStyle(Color.yjSecondary)
+        }.yjCard()
     }
 
     @ViewBuilder var agreement: some View {
@@ -105,6 +164,8 @@ private struct DecisionSheet: View {
     @State private var text = ""
     @State private var error = ""
     @State private var sending = false
+    @State private var signature = SignaturePad.Signature()
+    @State private var outcome = false
     private var publishing: Bool { action == .publish || action == .republish }
 
     var body: some View {
@@ -143,21 +204,50 @@ private struct DecisionSheet: View {
                         }
                     }
                     if !error.isEmpty { Text(error).foregroundStyle(Color.deskRed) }
-                    Button(publishing ? "确认发送企业版 \(phase.copies.count + 1)" : action.rawValue) {
-                        guard !sending else { return }
-                        sending = true
-                        if let issue = store.book.handle(action,role:role,phase:phase,text:text) {
-                            error = issue
-                            sending = false
-                        } else {
-                            completed()
-                            dismiss()
+                    if action == .accept {
+                        Text("验收签名").font(.headline)
+                        SignaturePad(signature:$signature,prompt:"在此签名确认验收")
+                        if signature.isEmpty {
+                            Text("签名后长按确认验收。").font(.footnote).foregroundStyle(.secondary)
                         }
-                    }.buttonStyle(DeskActionStyle()).disabled(sending)
+                        HoldToConfirm("长按确认验收",systemImage:"seal",tint:Color.yjOrange,committedTitle:"已验收") {
+                            submit()
+                        }.disabled(signature.isEmpty || sending)
+                    } else if publishing {
+                        HoldToConfirm("长按封印转交",systemImage:"seal",tint:Color.yjOrange,committedTitle:"已封印") {
+                            submit()
+                        }.disabled(sending)
+                    } else {
+                        Button(action.rawValue) { submit() }
+                            .buttonStyle(DeskActionStyle()).disabled(sending)
+                    }
                 }.padding(21)
             }.scrollDismissesKeyboard(.interactively)
                 .navigationTitle(action.rawValue).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement:.cancellationAction) { Button("取消") { dismiss() } } }
-        }.tint(Color.deskBlue)
+        }.tint(Color.yjBlue)
+        .sheet(isPresented:$outcome,onDismiss:{ dismiss() }) {
+            OutcomeScreen(outcome:.success,
+                          title:action == .accept ? "验收通过" : "已封印转交",
+                          message:phase.label + " · " + phase.title,
+                          primaryTitle:"完成",
+                          primaryAction:{ outcome = false })
+        }
+    }
+
+    private func submit() {
+        guard !sending else { return }
+        sending = true
+        if let issue = store.book.handle(action,role:role,phase:phase,text:text) {
+            error = issue
+            sending = false
+        } else {
+            completed()
+            if action == .accept || publishing {
+                outcome = true
+            } else {
+                dismiss()
+            }
+        }
     }
 }

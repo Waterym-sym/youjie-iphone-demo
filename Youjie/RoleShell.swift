@@ -10,6 +10,7 @@ struct RoleShell: View {
     @State private var filter = 0
     @State private var reset = false
     @State private var onlyUnread = false
+    @State private var selectedDay = Date()
 
     private var role: AppRole { session.role }
     private var staff: Bool { role == .internalTeam }
@@ -37,7 +38,7 @@ struct RoleShell: View {
                         .frame(maxWidth:550,alignment:.leading)
                         .padding(.horizontal,21).padding(.bottom,40)
                     }
-                    .background(Color.deskPaper.ignoresSafeArea())
+                    .background(Color.yjBackground.ignoresSafeArea())
                     .navigationBarHidden(true)
                     .navigationDestination(for:Int.self) { index in
                         PhaseRoom(store:store,role:role,index:index,logout:logout)
@@ -48,7 +49,7 @@ struct RoleShell: View {
                 .tag(slot)
             }
         }
-        .tint(Color.deskBlue)
+        .tint(Color.yjBlue)
         .alert(store.alert,isPresented:Binding(get:{ !store.alert.isEmpty },set:{ if !$0 { store.alert = "" } })) {
             Button("知道了") {}
         }
@@ -65,33 +66,65 @@ struct RoleShell: View {
     }
 
     func header(_ slot:Int) -> some View {
-        HStack {
-            Text(role.tabs[slot]).font(.largeTitle.bold())
-            Spacer()
-            Button("切换账号",action:logout).font(.subheadline.weight(.medium))
-                .frame(minWidth:82,minHeight:44).modifier(FDEGlass())
-        }.padding(.top,10)
+        VStack(alignment:.leading,spacing:2) {
+            AppHeader(title:role.tabs[slot],unread:unread) { tab = 3 }
+            HStack {
+                Spacer()
+                Button("切换账号",action:logout)
+                    .font(.caption.weight(.medium)).foregroundStyle(Color.yjSecondary)
+                    .frame(minHeight:28)
+            }
+        }
+    }
+
+    private struct PhaseTodo: Identifiable {
+        let phase: WorkspacePhase
+        var id: Int { phase.id }
+        var isDone: Bool { phase.completed }
+    }
+
+    private var homeStats: [(label:String,value:String,hot:Bool)] {
+        if staff {
+            let projects = Set(phases.filter { !$0.completed && !$0.locked }.map(\.project)).count
+            return [("待我办理","\(todo.count)",true),
+                    ("等他人处理","\(waiting.count)",false),
+                    ("已超期","0",false),
+                    ("进行中项目","\(projects)",false)]
+        }
+        let accept = phases.filter { $0.actions.contains(.accept) }.count
+        let agree = phases.filter { $0.actions.contains(.agree) }.count
+        return [("待我验收","\(accept)",true),
+                ("待我确认","\(agree)",false),
+                ("交付中","\(waiting.count)",false),
+                ("已验收","\(phases.filter(\.completed).count)",false)]
     }
 
     @ViewBuilder func overview(_ slot:Int) -> some View {
-        let focus = todo.first ?? waiting.first
-        if let phase = focus {
-            VStack(alignment:.leading,spacing:10) {
-                Label(staff ? "有解运营" : "企业代表",systemImage:staff ? "checklist" : "building.2")
-                    .font(.subheadline.weight(.medium)).foregroundStyle(Color.deskBlue)
-                Text(phase.status).font(.title.bold())
-                Text(phase.label + " · " + phase.title).font(.headline)
-                Text(phase.requirement).font(.subheadline).foregroundStyle(.secondary)
-                if !staff { SiteElevation() }
-                Button(phase.mine ? "去办理" : "查看进度") { paths[slot].append(phase.id) }
-                    .buttonStyle(DeskActionStyle())
+        DateStrip(selection:$selectedDay,style:DateStripStyle(accent:Color.yjBlue))
+        StatRow(stats:homeStats)
+        let items = (todo + waiting + phases.filter(\.completed)).map { PhaseTodo(phase:$0) }
+        VStack(alignment:.leading,spacing:4) {
+            HStack {
+                Text(staff ? "今日待办" : "待我处理").font(.headline).foregroundStyle(Color.yjInk)
+                Spacer()
+                Text("全部事项").font(.caption).foregroundStyle(Color.yjSecondary)
             }
-        }
-        if todo.count > 1 { group("其他待办",Array(todo.dropFirst()),slot) }
-        if todo.isEmpty { Label("当前没有待办",systemImage:"checkmark.circle").foregroundStyle(.secondary) }
-        let remaining = waiting.filter { $0.id != focus?.id }
-        if !remaining.isEmpty { group("等他人处理",remaining,slot) }
-        group("已验收",phases.filter(\.completed),slot)
+            if items.isEmpty {
+                Text("当前没有待办").font(.subheadline).foregroundStyle(Color.yjSecondary)
+                    .padding(.vertical,10)
+            } else {
+                DoneSinks(items,isDone:\.isDone,style:DoneSinksStyle(doneTitle:"已完成")) { item in
+                    Button { paths[slot].append(item.phase.id) } label: {
+                        TodoCheckRow(title:item.phase.label + " · " + item.phase.title,
+                                     subtitle:item.phase.status,
+                                     tag:item.phase.mine ? (staff ? "待我办理" : "待我处理") : "等他人",
+                                     tone:item.phase.mine ? .orange : .gray,
+                                     finished:item.isDone)
+                    }.buttonStyle(.plain)
+                }
+            }
+        }.yjCard()
+        if !staff { WeekBars() }
     }
 
     @ViewBuilder func requests(_ slot:Int) -> some View {
@@ -199,7 +232,7 @@ struct RoleShell: View {
         }
         Button("切换账号",action:logout).buttonStyle(DeskActionStyle())
         Button("重置本机演练",role:.destructive) { reset = true }
-        Text("有解 0.9.0 · 演示项目保存在本机，重置将清除三方记录。")
+        Text("有解 0.10.0 · 演示项目保存在本机，重置将清除三方记录。")
             .font(.footnote).foregroundStyle(.secondary)
     }
 }
