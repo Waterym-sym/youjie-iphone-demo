@@ -172,7 +172,7 @@ extension DeskScreen {
             row("演练控制","网络、管理端登记和辅助服务") { s.simulator = true }
             Button("重置演练",role:.destructive) { confirm = true }.frame(minHeight:44)
             Button("退出登录",role:.destructive) { logout() }.frame(minHeight:44)
-            small("有解 0.10.0 · 三个演示账号共用本机项目，切换账号后保留记录。")
+            small("有解 0.10.1 · 三个演示账号共用本机项目，切换账号后保留记录。")
         default: EmptyView()
         }
     }

@@ -25,7 +25,7 @@ struct RoleShell: View {
             ForEach(role.tabs.indices,id:\.self) { slot in
                 NavigationStack(path:$paths[slot]) {
                     ScrollView {
-                        VStack(alignment:.leading,spacing:19) {
+                        VStack(alignment:.leading,spacing:slot == 0 ? 0 : 19) {
                             header(slot)
                             switch slot {
                             case 0: overview(slot)
@@ -36,7 +36,7 @@ struct RoleShell: View {
                             }
                         }
                         .frame(maxWidth:550,alignment:.leading)
-                        .padding(.horizontal,21).padding(.bottom,40)
+                        .padding(.horizontal,18).padding(.bottom,110)
                     }
                     .background(Color.yjBackground.ignoresSafeArea())
                     .navigationBarHidden(true)
@@ -44,10 +44,13 @@ struct RoleShell: View {
                         PhaseRoom(store:store,role:role,index:index,logout:logout)
                     }
                 }
-                .tabItem { Label(role.tabs[slot],systemImage:role.tabIcons[slot]) }
-                .badge(slot == 3 ? unread : 0)
+                .toolbar(.hidden,for:.tabBar)
                 .tag(slot)
             }
+        }
+        .overlay(alignment:.bottom) {
+            FloatingTabBar(items:zip(role.tabs,role.tabIcons).map { (label:$0.0,icon:$0.1) },
+                           selection:$tab,badgeCount:unread)
         }
         .tint(Color.yjBlue)
         .alert(store.alert,isPresented:Binding(get:{ !store.alert.isEmpty },set:{ if !$0 { store.alert = "" } })) {
@@ -66,15 +69,41 @@ struct RoleShell: View {
     }
 
     func header(_ slot:Int) -> some View {
-        VStack(alignment:.leading,spacing:2) {
-            AppHeader(title:role.tabs[slot],unread:unread) { tab = 3 }
-            HStack {
-                Spacer()
-                Button("切换账号",action:logout)
-                    .font(.caption.weight(.medium)).foregroundStyle(Color.yjSecondary)
-                    .frame(minHeight:28)
+        AppHeader(title:role.tabs[slot],unread:unread) { tab = 3 }
+    }
+
+    // Short todo titles in the mockup's voice: verb + phase, e.g.
+    // 审核报表验证 v3 / 验收报表验证企业版. Project and status move
+    // to the subtitle.
+    private func todoTitle(_ phase:WorkspacePhase) -> String {
+        if phase.completed {
+            return staff ? phase.title + "企业版转交" : phase.title + "验收"
+        }
+        switch phase.actions.first {
+        case .approve: return "审核" + phase.title + (phase.records.isEmpty ? "" : " v\(phase.records.count)")
+        case .approveTask: return "复核" + phase.title + "任务"
+        case .publish: return "转交" + phase.title + "企业版"
+        case .republish: return "重新转交" + phase.title + "企业版"
+        case .relay: return "转达" + phase.title + "修改"
+        case .reject: return "退回" + phase.title
+        case .accept: return "验收" + phase.title + "企业版"
+        case .change: return "提出" + phase.title + "修改"
+        case .agree: return "确认" + phase.project + "合作安排"
+        case .repeatTest: return "退回" + phase.title + "复测"
+        case nil: return phase.project + phase.title
+        }
+    }
+
+    private func todoTag(_ phase:WorkspacePhase) -> (String,YJTagTone) {
+        if phase.mine {
+            switch phase.actions.first {
+            case .approve: return ("审核成果",.purple)
+            case .accept: return ("待验收",.orange)
+            case .agree: return ("待确认",.purple)
+            default: return (staff ? "待我办理" : "待我处理",.orange)
             }
         }
+        return (phase.status.contains("企业") ? "等企业确认" : "等他人",.gray)
     }
 
     private struct PhaseTodo: Identifiable {
@@ -100,31 +129,27 @@ struct RoleShell: View {
     }
 
     @ViewBuilder func overview(_ slot:Int) -> some View {
-        DateStrip(selection:$selectedDay,style:DateStripStyle(accent:Color.yjBlue))
-        StatRow(stats:homeStats)
+        WeekStrip(selection:$selectedDay).padding(.top,18)
+        StatRow(stats:homeStats).padding(.top,17)
         let items = (todo + waiting + phases.filter(\.completed)).map { PhaseTodo(phase:$0) }
-        VStack(alignment:.leading,spacing:4) {
-            HStack {
-                Text(staff ? "今日待办" : "待我处理").font(.headline).foregroundStyle(Color.yjInk)
-                Spacer()
-                Text("全部事项").font(.caption).foregroundStyle(Color.yjSecondary)
-            }
+        VStack(alignment:.leading,spacing:0) {
+            PanelTitle(title:staff ? "今日待办" : "待我处理",more:staff ? "全部事项" : "全部需求") { tab = 1 }
             if items.isEmpty {
-                Text("当前没有待办").font(.subheadline).foregroundStyle(Color.yjSecondary)
-                    .padding(.vertical,10)
+                Text("当前没有待办").font(.system(size:13)).foregroundStyle(Color.yjSecondary)
+                    .padding(.vertical,13)
             } else {
-                DoneSinks(items,isDone:\.isDone,style:DoneSinksStyle(doneTitle:"已完成")) { item in
+                DoneSinks(items,isDone:\.isDone,
+                          style:DoneSinksStyle(muted:Color.yjDoneGray,doneTitle:"已完成")) { item in
+                    let tag = todoTag(item.phase)
                     Button { paths[slot].append(item.phase.id) } label: {
-                        TodoCheckRow(title:item.phase.label + " · " + item.phase.title,
-                                     subtitle:item.phase.status,
-                                     tag:item.phase.mine ? (staff ? "待我办理" : "待我处理") : "等他人",
-                                     tone:item.phase.mine ? .orange : .gray,
-                                     finished:item.isDone)
+                        TodoCheckRow(title:todoTitle(item.phase),
+                                     subtitle:item.phase.label + " · " + item.phase.status,
+                                     tag:tag.0,tone:tag.1,finished:item.isDone)
                     }.buttonStyle(.plain)
                 }
             }
-        }.yjCard()
-        if !staff { WeekBars() }
+        }.yjCard().padding(.top,13)
+        if !staff { WeekBars().padding(.top,13) }
     }
 
     @ViewBuilder func requests(_ slot:Int) -> some View {
@@ -232,7 +257,7 @@ struct RoleShell: View {
         }
         Button("切换账号",action:logout).buttonStyle(DeskActionStyle())
         Button("重置本机演练",role:.destructive) { reset = true }
-        Text("有解 0.10.0 · 演示项目保存在本机，重置将清除三方记录。")
+        Text("有解 0.10.1 · 演示项目保存在本机，重置将清除三方记录。")
             .font(.footnote).foregroundStyle(.secondary)
     }
 }

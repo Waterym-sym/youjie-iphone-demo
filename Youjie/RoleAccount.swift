@@ -21,14 +21,11 @@ enum AppRole: String, Codable, CaseIterable, Identifiable {
     var tabIcons: [String] {
         switch self {
         case .internalTeam:
-            return ["square.grid.2x2", "briefcase", "folder",
-                    "bubble.left.and.bubble.right", "person"]
+            return ["calendar", "doc", "folder", "bubble.left", "person"]
         case .fde:
-            return ["calendar", "paperplane", "folder",
-                    "bubble.left.and.bubble.right", "person"]
+            return ["calendar", "paperplane", "folder", "bubble.left", "person"]
         case .enterprise:
-            return ["house", "doc.text", "folder",
-                    "bubble.left.and.bubble.right", "person"]
+            return ["house", "doc", "folder", "bubble.left", "person"]
         }
     }
 }

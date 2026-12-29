@@ -2,6 +2,11 @@ import SwiftUI
 
 struct StageTodo: Identifiable {
     let stage: FieldStage
+    let title: String
+    let subtitle: String
+    let tag: String
+    let tone: YJTagTone
+    let page: DeskPage
     var id: Int { stage.id }
     var isDone: Bool { stage.state == .paid }
 }
@@ -10,55 +15,27 @@ extension DeskScreen {
     var active: [FieldStage] { m.stages.filter { $0.state.active } }
     var mine: [FieldStage] { active.filter { $0.owner != 0 || $0.step != .review } }
     var offers: FieldStage { m.stages[3] }
-    var week: some View {
-        HStack(spacing:0) {
-            ForEach(21...27,id:\.self) { d in
-                Button { day = d } label: {
-                    VStack(spacing:5) {
-                        Text(["一","二","三","四","五","六","日"][d-21]).font(.caption).foregroundStyle(.secondary)
-                        Text("\(d)").font(.headline).frame(minWidth:35,minHeight:35)
-                            .foregroundStyle(day == d ? Color.white : Color.primary)
-                            .background(day == d ? Color.fde(0x204fb8) : Color.clear,in:Circle())
-                        Circle().fill(Color.deskRed).frame(width:4,height:4).opacity(d == 23 || d == 24 ? 1 : 0)
-                    }.frame(maxWidth:.infinity).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel("12 月 \(d) 日").accessibilityAddTraits(day == d ? .isSelected : [])
-            }
+    // Mockup rows: pending offer first, then my active stages,
+    // archived stages sink below the 已完成 line.
+    var todayTodos: [StageTodo] {
+        var items: [StageTodo] = []
+        if offers.state == .pending {
+            items.append(StageTodo(stage:offers,title:"响应采购对账合作邀请",
+                                   subtitle:"安排 v\(m.version) · 启动款 ¥3,000 · 两期 ¥15,000",
+                                   tag:"待响应",tone:.orange,page:.terms))
         }
-    }
-    @ViewBuilder var focus: some View {
-        if day == 23, let first = mine.first {
-            Button { go(first.nextPage,first.id) } label: {
-                VStack(alignment:.leading,spacing:10) {
-                    HStack {
-                        Label("18:00 截止",systemImage:"clock").font(.subheadline.weight(.semibold)).foregroundStyle(Color.deskRed)
-                        Spacer()
-                        Text(first.label).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    HStack {
-                        Text(first.next).font(.title.bold())
-                        Spacer()
-                        Image(systemName:"arrow.up.right").font(.title2).foregroundStyle(Color.deskBlue)
-                    }
-                    small(first.docs.last?.comment ?? first.standard)
-                    SiteElevation()
-                }.multilineTextAlignment(.leading).contentShape(Rectangle())
-            }.buttonStyle(.plain)
-        } else if day == 24 {
-            title("10:30  项目周会")
-            small("线上会议 · 核对报表导出与异常处理")
-            row("查看议程",m.prepared ? "已准备" : "准备会议材料","video") { go(.agenda) }
-        } else {
-            title("当天没有定时任务")
-            alt("查看全部事项") { go(.tasks) }
+        items += mine.map { stage in
+            StageTodo(stage:stage,title:stage.next,subtitle:stage.label,
+                      tag:stage.state.rawValue,
+                      tone:stage.state == .review ? .gray : .orange,
+                      page:stage.nextPage)
         }
-    }
-    func shortcut(_ icon:String,_ name:String,_ page:DeskPage) -> some View {
-        Button { go(page,page == .bench ? m.current(m.selected) : i) } label: {
-            VStack(spacing:8) {
-                Image(systemName:icon).font(.title3).frame(height:25).foregroundStyle(Color.deskBlue)
-                Text(name).font(.footnote)
-            }.frame(maxWidth:.infinity,minHeight:54).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        items += m.stages.filter { $0.state == .paid }.map { stage in
+            StageTodo(stage:stage,title:stage.title + "已归档",
+                      subtitle:stage.label + " · 尾款已登记",
+                      tag:"",tone:.gray,page:.track)
+        }
+        return items
     }
     @ViewBuilder var secondaryTasks: some View {
         if offers.state == .pending { row("确认合作安排","采购对账 · 团队承接","paperplane","v\(m.version)") { go(.terms,3) } }
@@ -69,37 +46,21 @@ extension DeskScreen {
     @ViewBuilder var todayPages: some View {
         switch r.page {
         case .today:
-            DateStrip(selection:$selectedDay,style:DateStripStyle(accent:Color.yjBlue))
+            WeekStrip(selection:$selectedDay).padding(.top,18)
             StatRow(stats:[("新派单",offers.state == .pending ? "1" : "0",true),
                            ("审核中","\(m.stages.filter { $0.state == .review }.count)",false),
                            ("待补件","\(m.stages.filter { $0.state == .returned }.count)",false),
-                           ("已登记结算","¥9,000",false)])
-            focus
-            HStack(spacing:0) {
-                shortcut("checklist","工作任务",.deskwork)
-                shortcut("building.2","项目现场",.bench)
-                shortcut("briefcase","售前跟进",.leads)
-                shortcut("wrench.and.screwdriver","售后工单",.tickets)
-            }.padding(.vertical,8)
-            VStack(alignment:.leading,spacing:4) {
-                HStack {
-                    Text("今日待办").font(.headline).foregroundStyle(Color.yjInk)
-                    Spacer()
-                    Button("全部事项") { go(.tasks) }.font(.caption).foregroundStyle(Color.yjSecondary)
-                }
-                DoneSinks((mine + m.stages.filter { $0.state == .paid }).map { StageTodo(stage:$0) },
-                          isDone:\.isDone,style:DoneSinksStyle(doneTitle:"已完成")) { item in
-                    Button { go(item.stage.nextPage,item.stage.id) } label: {
-                        TodoCheckRow(title:item.stage.next,subtitle:item.stage.label,
-                                     tag:item.stage.state.rawValue,tone:.orange,
-                                     finished:item.isDone)
+                           ("已登记结算","¥9,000",false)]).padding(.top,17)
+            VStack(alignment:.leading,spacing:0) {
+                PanelTitle(title:"今日待办",more:"全部事项") { go(.tasks) }
+                DoneSinks(todayTodos,isDone:\.isDone,
+                          style:DoneSinksStyle(muted:Color.yjDoneGray,doneTitle:"已完成")) { item in
+                    Button { go(item.page,item.stage.id) } label: {
+                        TodoCheckRow(title:item.title,subtitle:item.subtitle,
+                                     tag:item.tag,tone:item.tone,finished:item.isDone)
                     }.buttonStyle(.plain)
                 }
-            }.yjCard()
-            VStack(spacing:0) {
-                secondaryTasks
-                row("驻场日志","\(m.notes.count) 篇 · 仅自己可见","book.closed") { go(.logs) }
-            }
+            }.yjCard().padding(.top,13)
         case .tasks:
             choose(["我来办","等回复"],$pick)
             if pick == 0 {
@@ -109,6 +70,7 @@ extension DeskScreen {
                 }
                 if mine.isEmpty && offers.state != .pending && m.prepared && m.ticket > 1 && !m.diagnosis.isEmpty { small("当前没有待办。") }
                 row("会议安排",m.prepared ? "材料已准备" : "明天 10:30") { go(.agenda) }
+                row("驻场日志","\(m.notes.count) 篇 · 仅自己可见","book.closed") { go(.logs) }
             } else {
                 ForEach(m.stages.filter { ![.pending,.paid,.locked].contains($0.state) && (!$0.state.active || ($0.owner == 0 && $0.step == .review)) },id:\.id) { q in
                     row(q.next,q.label) { go(q.state == .declined ? .response : q.nextPage,q.id) }

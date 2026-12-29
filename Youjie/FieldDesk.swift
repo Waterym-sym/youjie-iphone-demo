@@ -120,7 +120,7 @@ struct FieldEntry: View {
 struct FieldTabs: View {
     @ObservedObject var session: DeskSession
     let logout: () -> Void
-    let icons = ["calendar","paperplane","folder","bubble.left.and.bubble.right","person"]
+    let icons = ["calendar","paperplane","folder","bubble.left","person"]
     var body: some View {
         Group {
             if let i = session.scoped {
@@ -140,10 +140,16 @@ struct FieldTabs: View {
                             screen(DeskRoute(page:DeskPage.roots[t]))
                                 .navigationDestination(for:DeskRoute.self) { screen($0) }
                         }
-                        .tabItem { Label(DeskPage.roots[t].rawValue,systemImage:icons[t]) }
-                        .badge(t == 3 ? session.book.unread : 0).tag(t)
+                        .toolbar(.hidden,for:.tabBar)
+                        .tag(t)
                     }
                 }
+            }
+        }
+        .overlay(alignment:.bottom) {
+            if session.scoped == nil {
+                FloatingTabBar(items:zip(DeskPage.roots.map(\.rawValue),icons).map { (label:$0.0,icon:$0.1) },
+                               selection:$session.tab,badgeCount:session.book.unread)
             }
         }
         .id(session.generation)
@@ -234,11 +240,11 @@ struct DeskScreen: View {
     var main: Bool { DeskPage.roots.contains(r.page) }
     var body: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:18) {
+            VStack(alignment:.leading,spacing:r.page == .today && main ? 0 : 18) {
                 if main { head }
                 content
             }
-            .frame(maxWidth:550,alignment:.leading).padding(.horizontal,21).padding(.top,10).padding(.bottom,40)
+            .frame(maxWidth:550,alignment:.leading).padding(.horizontal,18).padding(.top,10).padding(.bottom,110)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.yjBackground.ignoresSafeArea())
@@ -295,15 +301,13 @@ struct DeskScreen: View {
     var head: some View {
         VStack(alignment:.leading,spacing:2) {
             AppHeader(title:r.page.rawValue,unread:m.unread) { s.home(3) }
-            HStack(spacing:4) {
-                if r.page == .today { tool("square.and.pencil","写日志") { go(.write) } }
-                if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
-                if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
-                if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
-                Spacer()
-                Button("切换账号",action:logout)
-                    .font(.caption.weight(.medium)).foregroundStyle(Color.yjSecondary)
-                    .frame(minHeight:28)
+            if r.page != .today {
+                HStack(spacing:4) {
+                    if r.page == .project { tool("magnifyingglass","全部项目") { go(.projects) } }
+                    if r.page == .offer { tool("questionmark.circle","派单说明") { go(.rules) } }
+                    if r.page == .me { tool("gearshape","偏好设置") { go(.settings) } }
+                    Spacer()
+                }
             }
         }
     }
