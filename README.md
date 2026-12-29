@@ -1,8 +1,8 @@
-# 有解 · iPhone 0.10.0
+# 有解 · iPhone 0.10.1
 
 有解履约协作的原生 SwiftUI 演示。仅含模拟数据，角色及权限用于交互验证。最低 iOS 17。系统支持时使用原生 Liquid Glass 标签栏和交互式胶囊按钮，旧系统使用磨砂材质。
 
-0.10.0 样式重做：工作台式首页（大标题+日期+铃铛、一周日期条、一排四个数字小卡、勾选待办），期详情加交付进度时间线与封印交接票据，企业验收加手写签名与长按确认。界面组件来自 [SwiftPieces](https://swiftpieces.com/components)（单文件源码复制进 `Youjie/Components/`，保留原版权声明）：DateStrip、DoneSinks、StatusTimeline、HoldToConfirm、OutcomeScreen、QRCode、SignaturePad。组件为 MIT + Commons Clause 许可：可用于本应用（含商用），但不得单独出售或分发组件本身。
+0.10.1 视觉对齐：三方首页严格按批准效果图尺寸排版，一周日期条改为自绘（周一开头、今天蓝色圆圈），标签栏改为悬浮胶囊细线图标。0.10.0 样式重做：工作台式首页（大标题+日期+铃铛、一周日期条、一排四个数字小卡、勾选待办），期详情加交付进度时间线与封印交接票据，企业验收加手写签名与长按确认。界面组件来自 [SwiftPieces](https://swiftpieces.com/components)（单文件源码复制进 `Youjie/Components/`，保留原版权声明）：DoneSinks、StatusTimeline、HoldToConfirm、OutcomeScreen、QRCode、SignaturePad。组件为 MIT + Commons Clause 许可：可用于本应用（含商用），但不得单独出售或分发组件本身。
 
 ## 体验
 
@@ -15,7 +15,7 @@
 | 企业 | enterprise@youjie.demo | YoujieEnterprise | 首页 / 需求 / 项目 / 消息 / 我的 |
 
 - 登录页「填入演示账号」可直接填入上面任一账号；手机号验证码登录（演示码 246810）和旧示例账号 demo@example.com / YoujieDemo 仍进入 FDE。
-- 右上角「切换账号」返回登录页。三个演示账号在同一台设备上共用项目记录。重新启动后可继续，重置演练会清除三方数据。
+- 「我的」页「切换账号」返回登录页。三个演示账号在同一台设备上共用项目记录。重新启动后可继续，重置演练会清除三方数据。
 - 使用 FDE 账号进入「今日 → 补交报表验证材料 → 编辑补交草稿」，选择示例材料后核对并提交。
 - 有解内部账号打开今日待办，审核通过后整理企业版，填写对外正文并确认转交。
 - 企业账号进入首页核对企业版，可确认验收或向有解提出修改。运营可以重新整理企业版，或让 FDE 补交新版成果。
