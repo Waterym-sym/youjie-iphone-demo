@@ -27,29 +27,43 @@ extension DeskScreen {
                     small(i < 3 ? "个人承接" : "团队负责人")
                 }.frame(minHeight:44)
             }
-            SiteElevation()
+            HStack(alignment:.firstTextBaseline) {
+                let completed = stages.filter { m.stages[$0].state == .paid }.count
+                Text("交付进度").font(.headline)
+                Spacer()
+                small("已归档 \(completed) / \(stages.count) 期")
+            }
             HStack(spacing:0) {
                 ForEach(stages,id:\.self) { n in
                     let phase = m.stages[n]
                     Button { s.book.selected = n } label: {
                         VStack(alignment:.leading,spacing:8) {
-                            Rectangle().fill(n == i ? Color.deskBlue : Color.secondary.opacity(0.22)).frame(height:3)
-                            Text("第\(phase.number)期").font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing:6) {
+                                if phase.state == .paid {
+                                    Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.deskBlue)
+                                } else {
+                                    Text(String(format:"%02d",phase.number)).font(.system(.footnote,design:.monospaced).weight(.semibold))
+                                }
+                                Rectangle().fill(n == i ? Color.deskBlue : Color.secondary.opacity(0.22)).frame(height:2)
+                            }.frame(height:24)
                             Text(phase.title).font(.subheadline.weight(n == i ? .bold : .regular))
-                        }.frame(maxWidth:.infinity,alignment:.leading).padding(.trailing,5)
+                            Text(phase.state.rawValue).font(.caption).foregroundStyle(.secondary)
+                        }.frame(maxWidth:.infinity,alignment:.leading).padding(.trailing,5).contentShape(Rectangle())
                     }.foregroundStyle(n == i ? Color.deskBlue : Color.primary)
+                        .accessibilityAddTraits(n == i ? .isSelected : [])
                 }
             }
             VStack(alignment:.leading,spacing:10) {
-                tag(p.state.rawValue,p.state == .returned)
-                title(p.next)
+                Divider().padding(.bottom,8)
+                if p.state.active { title(p.next) }
+                else { title(p.title + " · " + p.state.rawValue) }
                 small(p.docs.last?.comment.nonempty ?? p.standard)
             }.padding(.top,6)
             if p.state.active {
                 primary(p.step == .done ? "准备正式交付" : "进入现场工作台") { go(p.step == .done ? .editor : .bench) }
             } else if m.stages[m.current(i)].state == .paid { primary("项目归档") { go(.archive) } }
             VStack(spacing:0) {
-                row("交付节点",p.standard,"doc.text") { go(.phase) }
+                row("交付节点","验收要求与提交记录","doc.text") { go(.phase) }
                 if p.state == .returned { row("退回与补件","v\(p.docs.count)","arrow.uturn.backward") { go(.compare) } }
                 row("交接进度","","clock") { go(.track) }
                 row("问题跟踪","","exclamationmark.bubble") { go(.risks) }

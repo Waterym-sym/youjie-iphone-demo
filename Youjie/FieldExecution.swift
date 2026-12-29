@@ -148,10 +148,22 @@ extension DeskScreen {
                     if p.qa[n] == -1 {
                         Button("记录整改与复测") { go(.fix,i,n) }.foregroundStyle(Color.deskRed).frame(minHeight:44)
                     } else {
-                        HStack(spacing:24) {
-                            Button(p.qa[n] == 1 ? "已通过" : "通过") { s.book.stages[i].test(n,passed:true) }.buttonStyle(.bordered)
-                            Button("未通过") { s.book.stages[i].test(n,passed:false); go(.fix,i,n) }.foregroundStyle(Color.deskRed)
-                        }.frame(minHeight:44)
+                        HStack(spacing:14) {
+                            if p.qa[n] == 1 {
+                                tag("已通过")
+                                Spacer()
+                                Button("更改结果") { s.book.stages[i].qa[n] = 0 }.frame(minHeight:44)
+                            } else {
+                                Button { s.book.stages[i].test(n,passed:true) } label: {
+                                    Label("通过",systemImage:"checkmark").frame(maxWidth:.infinity,minHeight:44)
+                                        .background(Color.deskBlue.opacity(0.08),in:RoundedRectangle(cornerRadius:12))
+                                }
+                                Button { s.book.stages[i].test(n,passed:false); go(.fix,i,n) } label: {
+                                    Label("未通过",systemImage:"xmark").frame(maxWidth:.infinity,minHeight:44)
+                                        .foregroundStyle(Color.deskRed).background(Color.deskRed.opacity(0.08),in:RoundedRectangle(cornerRadius:12))
+                                }
+                            }
+                        }.font(.subheadline)
                     }
                 } else { small(p.qa[n] == 1 ? "已通过" : (p.qa[n] == -1 ? "待整改" : "无记录")) }
             }

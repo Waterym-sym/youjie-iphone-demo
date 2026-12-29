@@ -298,7 +298,7 @@ struct DeskScreen: View {
                 if !side.isEmpty { tag(side) }
                 Image(systemName:"chevron.right").font(.caption.weight(.medium)).foregroundStyle(.tertiary)
             }.multilineTextAlignment(.leading).frame(minHeight:44).padding(.vertical,9).contentShape(Rectangle())
-                .overlay(alignment:.bottom) { Divider() }
+                .overlay(alignment:.bottom) { Rectangle().fill(Color(uiColor:.separator)).frame(height:0.5) }
         }.buttonStyle(.plain)
     }
     func primary(_ text:String,_ action:@escaping ()->Void) -> some View {
