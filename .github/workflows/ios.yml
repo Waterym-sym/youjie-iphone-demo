@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 42
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +49,8 @@ jobs:
           if-no-files-found: error
       - name: Verify business transitions
         run: |
+          swiftc Youjie/FieldModel.swift Tests/FieldFlow.swift -o "$RUNNER_TEMP/FieldFlow"
+          "$RUNNER_TEMP/FieldFlow"
           swiftc Youjie/FDEModel.swift Tests/FDEFlow.swift -o "$RUNNER_TEMP/FDEFlow"
           "$RUNNER_TEMP/FDEFlow"
           swiftc Youjie/Business.swift Tests/Flow.swift -o "$RUNNER_TEMP/Flow"
@@ -62,7 +64,7 @@ jobs:
           xcodebuild -quiet -project Youjie.xcodeproj -target Youjie -configuration Debug -sdk iphonesimulator ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/sim" build
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/sim/Youjie.app"
-          for page in login today project offer messages profile delivery submitted; do
+          for page in today project offer messages profile page-work page-qa page-ticket login; do
             xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo "-$page" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
             for delay in 9 10 14 20; do
               sleep "$delay"

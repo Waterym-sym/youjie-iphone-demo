@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 @main
 struct YoujieApp: App {
-    var body: some Scene { WindowGroup { FDEEntry() } }
+    var body: some Scene { WindowGroup { FieldEntry() } }
 }
 
 enum Shortcut: Hashable {
