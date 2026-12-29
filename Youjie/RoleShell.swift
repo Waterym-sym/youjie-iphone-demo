@@ -36,7 +36,7 @@ struct RoleShell: View {
                             }
                         }
                         .frame(maxWidth:550,alignment:.leading)
-                        .padding(.horizontal,18).padding(.bottom,110)
+                        .padding(.horizontal,18).padding(.bottom,40)
                     }
                     .background(Color.yjBackground.ignoresSafeArea())
                     .navigationBarHidden(true)
@@ -44,13 +44,10 @@ struct RoleShell: View {
                         PhaseRoom(store:store,role:role,index:index,logout:logout)
                     }
                 }
-                .toolbar(.hidden,for:.tabBar)
+                .tabItem { Label(role.tabs[slot],systemImage:role.tabIcons[slot]) }
+                .badge(slot == 3 ? unread : 0)
                 .tag(slot)
             }
-        }
-        .overlay(alignment:.bottom) {
-            FloatingTabBar(items:zip(role.tabs,role.tabIcons).map { (label:$0.0,icon:$0.1) },
-                           selection:$tab,badgeCount:unread)
         }
         .tint(Color.yjBlue)
         .alert(store.alert,isPresented:Binding(get:{ !store.alert.isEmpty },set:{ if !$0 { store.alert = "" } })) {
@@ -257,7 +254,7 @@ struct RoleShell: View {
         }
         Button("切换账号",action:logout).buttonStyle(DeskActionStyle())
         Button("重置本机演练",role:.destructive) { reset = true }
-        Text("有解 0.10.1 · 演示项目保存在本机，重置将清除三方记录。")
+        Text("有解 0.10.2 · 演示项目保存在本机，重置将清除三方记录。")
             .font(.footnote).foregroundStyle(.secondary)
     }
 }

@@ -140,16 +140,11 @@ struct FieldTabs: View {
                             screen(DeskRoute(page:DeskPage.roots[t]))
                                 .navigationDestination(for:DeskRoute.self) { screen($0) }
                         }
-                        .toolbar(.hidden,for:.tabBar)
+                        .tabItem { Label(DeskPage.roots[t].rawValue,systemImage:icons[t]) }
+                        .badge(t == 3 ? session.book.unread : 0)
                         .tag(t)
                     }
                 }
-            }
-        }
-        .overlay(alignment:.bottom) {
-            if session.scoped == nil {
-                FloatingTabBar(items:zip(DeskPage.roots.map(\.rawValue),icons).map { (label:$0.0,icon:$0.1) },
-                               selection:$session.tab,badgeCount:session.book.unread)
             }
         }
         .id(session.generation)
@@ -244,7 +239,7 @@ struct DeskScreen: View {
                 if main { head }
                 content
             }
-            .frame(maxWidth:550,alignment:.leading).padding(.horizontal,18).padding(.top,10).padding(.bottom,110)
+            .frame(maxWidth:550,alignment:.leading).padding(.horizontal,18).padding(.top,10).padding(.bottom,40)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.yjBackground.ignoresSafeArea())
