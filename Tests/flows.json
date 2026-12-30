@@ -1,0 +1,445 @@
+[
+  {
+    "viewer": "enterprise",
+    "sign": [
+      {
+        "party": "enterprise",
+        "state": "done",
+        "mine": false,
+        "nodeKey": "7:1:p0.ent.sign",
+        "round": 1
+      }
+    ],
+    "phases": [
+      {
+        "no": 1,
+        "label": "第一期",
+        "name": "业务流程梳理",
+        "state": "done",
+        "summary": "2 / 2 次交接",
+        "dueAt": "2027-06-12",
+        "acceptance": "确认流程清单",
+        "nodes": [
+          {
+            "nodeKey": "7:1:p1.ent.pay",
+            "planVersion": 1,
+            "role": "payment",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已到账",
+            "title": "一期付款",
+            "caption": "已到账",
+            "round": 1,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": []
+          },
+          {
+            "nodeKey": "7:1:p1.ent.delivery",
+            "planVersion": 1,
+            "role": "delivery",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已完成",
+            "title": "一期交付",
+            "caption": "已完成",
+            "round": 1,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": [],
+            "body": "",
+            "versions": []
+          }
+        ]
+      },
+      {
+        "no": 2,
+        "label": "第二期",
+        "name": "试点交付",
+        "state": "current",
+        "summary": "1 / 2 次交接",
+        "dueAt": "2027-06-25",
+        "acceptance": "核对试点结果",
+        "nodes": [
+          {
+            "nodeKey": "7:1:p2.ent.pay",
+            "planVersion": 1,
+            "role": "payment",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已到账",
+            "title": "二期付款",
+            "caption": "已到账",
+            "round": 1,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": []
+          },
+          {
+            "nodeKey": "7:1:p2.ent.delivery",
+            "planVersion": 1,
+            "role": "delivery",
+            "state": "locked",
+            "mine": false,
+            "waitingLabel": "平台处理中",
+            "title": "二期交付",
+            "caption": "尚未开放",
+            "round": 0,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": [],
+            "body": "",
+            "versions": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "viewer": "fde",
+    "sign": [
+      {
+        "party": "fde",
+        "state": "done",
+        "mine": false,
+        "nodeKey": "7:1:p0.fde.sign",
+        "round": 1
+      }
+    ],
+    "phases": [
+      {
+        "no": 1,
+        "label": "第一期",
+        "name": "业务流程梳理",
+        "state": "current",
+        "summary": "1 / 2 次交接",
+        "dueAt": "2027-06-12",
+        "acceptance": "确认流程清单",
+        "nodes": [
+          {
+            "nodeKey": "7:1:p1.fde.work",
+            "planVersion": 1,
+            "role": "deliverable",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已完成",
+            "title": "一期成果",
+            "caption": "已完成",
+            "round": 1,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": [],
+            "body": "",
+            "versions": []
+          },
+          {
+            "nodeKey": "7:1:p1.fde.tail",
+            "planVersion": 1,
+            "role": "tail",
+            "state": "ready",
+            "mine": false,
+            "waitingLabel": "有解处理中",
+            "title": "一期尾款",
+            "caption": "待发出",
+            "round": 0,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": []
+          }
+        ]
+      },
+      {
+        "no": 2,
+        "label": "第二期",
+        "name": "试点交付",
+        "state": "current",
+        "summary": "1 / 3 次交接",
+        "dueAt": "2027-06-25",
+        "acceptance": "核对试点结果",
+        "nodes": [
+          {
+            "nodeKey": "7:1:p2.fde.start",
+            "planVersion": 1,
+            "role": "start_fund",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已登记",
+            "title": "二期启动款",
+            "caption": "已登记",
+            "round": 1,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": []
+          },
+          {
+            "nodeKey": "7:1:p2.fde.work",
+            "planVersion": 1,
+            "role": "deliverable",
+            "state": "sent",
+            "mine": false,
+            "waitingLabel": "有解处理中",
+            "title": "二期成果",
+            "caption": "待签收",
+            "round": 1,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [
+              {
+                "id": 91,
+                "name": "二期-成果-第1版",
+                "href": "/api/workspace/v2/file?node=9&file=91&round=1"
+              }
+            ],
+            "notes": [],
+            "body": "试点记录已整理，请核对附件。",
+            "versions": [
+              {
+                "round": 1,
+                "at": "2026-12-30T04:00:00.000Z",
+                "body": "试点记录已整理，请核对附件。",
+                "links": [],
+                "files": [
+                  {
+                    "id": 91,
+                    "name": "二期-成果-第1版",
+                    "href": "/api/workspace/v2/file?node=9&file=91&round=1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "nodeKey": "7:1:p2.fde.tail",
+            "planVersion": 1,
+            "role": "tail",
+            "state": "locked",
+            "mine": false,
+            "waitingLabel": "平台处理中",
+            "title": "二期尾款",
+            "caption": "尚未开放",
+            "round": 0,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "viewer": "operator",
+    "sign": [
+      {
+        "party": "enterprise",
+        "state": "done",
+        "mine": false,
+        "nodeKey": "7:1:p0.ent.sign",
+        "round": 1
+      },
+      {
+        "party": "fde",
+        "state": "done",
+        "mine": false,
+        "nodeKey": "7:1:p0.fde.sign",
+        "round": 1
+      }
+    ],
+    "phases": [
+      {
+        "no": 1,
+        "label": "第一期",
+        "name": "业务流程梳理",
+        "state": "current",
+        "summary": "3 / 4 次交接",
+        "dueAt": "2027-06-12",
+        "acceptance": "确认流程清单",
+        "nodes": [
+          {
+            "nodeKey": "7:1:p1.ent.pay",
+            "planVersion": 1,
+            "role": "payment",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已到账",
+            "title": "一期付款",
+            "caption": "已到账",
+            "round": 1,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": []
+          },
+          {
+            "nodeKey": "7:1:p1.fde.work",
+            "planVersion": 1,
+            "role": "deliverable",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已完成",
+            "title": "一期成果",
+            "caption": "已完成",
+            "round": 1,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": [],
+            "body": "",
+            "versions": []
+          },
+          {
+            "nodeKey": "7:1:p1.ent.delivery",
+            "planVersion": 1,
+            "role": "delivery",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已完成",
+            "title": "一期交付",
+            "caption": "已完成",
+            "round": 1,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": [],
+            "body": "",
+            "versions": []
+          },
+          {
+            "nodeKey": "7:1:p1.fde.tail",
+            "planVersion": 1,
+            "role": "tail",
+            "state": "ready",
+            "mine": false,
+            "waitingLabel": "待有解核对",
+            "title": "一期尾款",
+            "caption": "待发出",
+            "round": 0,
+            "dueAt": "2027-06-12",
+            "actions": [],
+            "files": [],
+            "notes": []
+          }
+        ]
+      },
+      {
+        "no": 2,
+        "label": "第二期",
+        "name": "试点交付",
+        "state": "current",
+        "summary": "2 / 5 次交接",
+        "dueAt": "2027-06-25",
+        "acceptance": "核对试点结果",
+        "nodes": [
+          {
+            "nodeKey": "7:1:p2.ent.pay",
+            "planVersion": 1,
+            "role": "payment",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已到账",
+            "title": "二期付款",
+            "caption": "已到账",
+            "round": 1,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": []
+          },
+          {
+            "nodeKey": "7:1:p2.fde.start",
+            "planVersion": 1,
+            "role": "start_fund",
+            "state": "done",
+            "mine": false,
+            "waitingLabel": "已登记",
+            "title": "二期启动款",
+            "caption": "已登记",
+            "round": 1,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": []
+          },
+          {
+            "nodeKey": "7:1:p2.fde.work",
+            "planVersion": 1,
+            "role": "deliverable",
+            "state": "sent",
+            "mine": true,
+            "waitingLabel": "待你办理",
+            "title": "二期成果",
+            "caption": "待签收",
+            "round": 1,
+            "dueAt": "2027-06-25",
+            "actions": [
+              "review_stage"
+            ],
+            "files": [
+              {
+                "id": 91,
+                "name": "二期-成果-第1版",
+                "href": "/api/workspace/v2/file?node=9&file=91&round=1"
+              }
+            ],
+            "notes": [],
+            "body": "试点记录已整理，请核对附件。",
+            "versions": [
+              {
+                "round": 1,
+                "at": "2026-12-30T04:00:00.000Z",
+                "body": "试点记录已整理，请核对附件。",
+                "links": [],
+                "files": [
+                  {
+                    "id": 91,
+                    "name": "二期-成果-第1版",
+                    "href": "/api/workspace/v2/file?node=9&file=91&round=1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "nodeKey": "7:1:p2.ent.delivery",
+            "planVersion": 1,
+            "role": "delivery",
+            "state": "locked",
+            "mine": false,
+            "waitingLabel": "平台处理中",
+            "title": "二期交付",
+            "caption": "尚未开放",
+            "round": 0,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": [],
+            "body": "",
+            "versions": []
+          },
+          {
+            "nodeKey": "7:1:p2.fde.tail",
+            "planVersion": 1,
+            "role": "tail",
+            "state": "locked",
+            "mine": false,
+            "waitingLabel": "平台处理中",
+            "title": "二期尾款",
+            "caption": "尚未开放",
+            "round": 0,
+            "dueAt": "2027-06-25",
+            "actions": [],
+            "files": [],
+            "notes": []
+          }
+        ]
+      }
+    ]
+  }
+]

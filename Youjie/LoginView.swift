@@ -65,7 +65,7 @@ private struct LoginPill: ButtonStyle {
     }
 }
 
-private struct BrandBanner: View {
+struct BrandBanner: View {
     let width: CGFloat
     let safeTop: CGFloat
     var body: some View {
@@ -87,6 +87,7 @@ private struct BrandBanner: View {
 
 // Local interaction preview. The app never submits credentials or stores them.
 struct LoginView: View {
+    var backToOnline: (() -> Void)? = nil
     var onAuthenticated: (DemoSession) -> Void
     private enum Popup: String, Identifiable {
         case terms, privacy, invite, reset, wechat, consent
@@ -331,6 +332,13 @@ struct LoginView: View {
 
     private func panel(height:CGFloat) -> some View {
         VStack(spacing:0) {
+            if let backToOnline {
+                HStack {
+                    Text("本地演示").font(.headline)
+                    Spacer()
+                    Button("返回工作台登录",action:backToOnline).font(.footnote).frame(minHeight:44)
+                }.padding(.bottom,8)
+            }
             if mail { emailFields } else { mobileFields }
             helpers
             Button("登录",action:begin).buttonStyle(LoginPill(color:.pine))

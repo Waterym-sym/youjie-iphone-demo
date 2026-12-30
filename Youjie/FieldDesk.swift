@@ -113,7 +113,7 @@ struct FieldEntry: View {
                 RoleShell(session:session,store:workspace,logout:logout)
             }
         } else {
-            LoginView { session = $0 }
+            WorkbenchEntry { session = $0 }
         }
     }
 }

@@ -234,7 +234,7 @@ struct RoleShell: View {
         stamp("账号设置")
         Button("切换账号",action:logout).buttonStyle(DeskActionStyle())
         Button("重置本机演练",role:.destructive) { reset = true }.frame(minHeight:44)
-        Text("有解 0.10.3 · 演示项目保存在本机，重置将清除三方记录。").font(.footnote).foregroundStyle(.secondary)
+        Text("有解 0.11.0 · 演示项目保存在本机，重置将清除三方记录。").font(.footnote).foregroundStyle(.secondary)
     }
 }
 

@@ -22,6 +22,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify read-only workbench integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Tests/WorkbenchMock.py &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          swiftc -D DEBUG Youjie/WorkbenchAPI.swift Tests/WorkbenchRead.swift -o "$RUNNER_TEMP/WorkbenchRead"
+          "$RUNNER_TEMP/WorkbenchRead" -wbFixture
       - name: Build device app and export unsigned IPA
         shell: bash
         run: |
@@ -90,6 +99,16 @@ jobs:
           xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -login -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
           sleep 12
           xcrun simctl io "$device" screenshot login.png
+          python3 Tests/WorkbenchMock.py &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 1
+          xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -wbFixture -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+          sleep 15
+          xcrun simctl io "$device" screenshot workbench.png
+          xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -wbFixture -wbDetail -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+          sleep 16
+          xcrun simctl io "$device" screenshot workbench-detail.png
       - uses: actions/upload-artifact@v4
         with:
           name: Youjie-preview
