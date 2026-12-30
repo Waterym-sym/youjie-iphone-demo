@@ -1,5 +1,13 @@
 import SwiftUI
 
+#if DEBUG && targetEnvironment(simulator)
+func workbenchFixtureLoaded(_ screen:String) {
+    guard ProcessInfo.processInfo.arguments.contains("-wbFixture") else { return }
+    let marker = URL.documentsDirectory.appendingPathComponent("ready-" + screen)
+    try? Data("ok".utf8).write(to:marker,options:.atomic)
+}
+#endif
+
 enum WBDate {
     static func format(_ raw:String?) -> String {
         guard let raw, !raw.isEmpty else { return "" }
@@ -288,6 +296,9 @@ private struct WBListScreen:View {
                 records = result
             }
             synced = Date()
+            #if DEBUG && targetEnvironment(simulator)
+            workbenchFixtureLoaded("tab-\(slot)")
+            #endif
         } catch {
             if operation == token && !Task.isCancelled { issue = session.failure(error) }
         }

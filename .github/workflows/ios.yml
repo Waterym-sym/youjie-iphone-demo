@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 42
     steps:
       - uses: actions/checkout@v4
@@ -102,13 +102,26 @@ jobs:
           python3 Tests/WorkbenchMock.py &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          sleep 1
-          xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -wbFixture -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
-          sleep 15
-          xcrun simctl io "$device" screenshot workbench.png
-          xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -wbFixture -wbDetail -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
-          sleep 16
-          xcrun simctl io "$device" screenshot workbench-detail.png
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:18764/ready
+          capture() {
+            local marker="$docs/ready-$1" output="$2"
+            shift 2
+            xcrun simctl launch --terminate-running-process "$device" com.example.youjie.demo -wbFixture -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN "$@"
+            for check in {1..60}; do
+              if [ -s "$marker" ]; then break; fi
+              sleep 1
+            done
+            test -s "$marker"
+            sleep 3
+            xcrun simctl io "$device" screenshot "$output.png"
+          }
+          capture tab-0 workbench
+          capture detail-operator workbench-detail -wbDetail
+          capture detail-fde workbench-fde -wbFDE -wbDetail
+          for tab in 1 2 3 4; do
+            export SIMCTL_CHILD_WB_TAB="$tab"
+            capture "tab-$tab" "workbench-tab-$tab" -wbFDE
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: Youjie-preview

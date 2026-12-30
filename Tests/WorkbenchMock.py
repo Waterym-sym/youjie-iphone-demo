@@ -74,9 +74,9 @@ class Handler(BaseHTTPRequestHandler):
             page = int(q['page'])
             docs = [record]
             if q['view'] == 'messages':
-                docs = [dict(record, kind='messages', id=42, status='unread', title='试点记录已提交')]
+                docs = [dict(record, kind='projects', id=42, status='unread', stateLabel='未读', title='试点记录已提交')]
                 if q.get('status') != 'unread':
-                    docs.append(dict(record, kind='messages', id=43, status='read'))
+                    docs.append(dict(record, kind='projects', id=43, status='read', stateLabel='已读'))
             elif q['view'] in ('demands', 'submissions'):
                 docs = [dict(record, kind='demands', title='缩短订单核对时间')]
             elif q.get('role') == 'fde' and q.get('status') == 'pending_start':

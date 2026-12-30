@@ -122,7 +122,9 @@ private struct WBLogin:View {
         #if DEBUG && targetEnvironment(simulator)
         .task {
             if ProcessInfo.processInfo.arguments.contains("-wbFixture") {
-                email = "preview@example.invalid"; password = "fixture"; start()
+                email = ProcessInfo.processInfo.arguments.contains("-wbFDE") ? "fde@example.invalid" : "preview@example.invalid"
+                password = "fixture"
+                start()
             }
         }
         #endif

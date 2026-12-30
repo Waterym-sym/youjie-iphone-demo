@@ -138,6 +138,9 @@ struct WBDetailScreen:View {
             expanded = Set([selected?.no].compactMap{$0})
             location = item
             detail = value
+            #if DEBUG && targetEnvironment(simulator)
+            workbenchFixtureLoaded("detail-" + (value.flow?.viewer ?? "none"))
+            #endif
         } catch {
             if token == operation && !Task.isCancelled { issue = session.failure(error) }
         }
